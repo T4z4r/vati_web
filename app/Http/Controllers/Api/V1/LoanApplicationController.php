@@ -20,7 +20,7 @@ class LoanApplicationController extends ApiController
             ->when($request->boolean('reviewed_today'), fn ($q) => $q->where('assigned_credit_officer_id', $request->user()->id)->whereDate('updated_at', today())->whereIn('status', ['recommended', 'approved', 'rejected']))
             ->latest();
 
-        return LoanApplicationResource::collection($query->paginate($this->perPage($request)));
+        return LoanApplicationResource::collection($query->paginate($this->perPage($request->merge(['per_page' => $request->input('per_page', 200)]))));
     }
 
     public function store(OnboardLoanApplicationRequest $request, OnboardingService $service)
