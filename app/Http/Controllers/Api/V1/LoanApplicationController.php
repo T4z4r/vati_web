@@ -17,7 +17,9 @@ class LoanApplicationController extends ApiController
         $query = LoanApplication::with(['member', 'product', 'assignedBy', 'creator'])
             ->when($request->status, fn ($q, $v) => $q->where('status', $v))
             ->when($request->member_id, fn ($q, $v) => $q->where('member_id', $v))
-            ->when($request->boolean('reviewed_today'), fn ($q) => $q->where('assigned_credit_officer_id', $request->user()->id)->whereDate('updated_at', today())->whereIn('status', ['recommended', 'approved', 'rejected']))
+            ->when($request->boolean('reviewed_today'), fn ($q) => $q
+            // ->where('assigned_credit_officer_id', $request->user()->id)
+            ->whereDate('updated_at', today())->whereIn('status', ['recommended', 'approved', 'rejected']))
             ->latest();
 
         return LoanApplicationResource::collection($query->paginate($this->perPage($request->merge(['per_page' => $request->input('per_page', 200)]))));
