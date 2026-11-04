@@ -16,6 +16,7 @@ use App\Services\PortfolioAnalyticsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -125,12 +126,70 @@ class ApiAccessTest extends TestCase
             ->assertJsonPath('data.status', 'overdue');
     }
 
+    public function test_loan_list_only_returns_loans_for_groups_meeting_today(): void
+    {
+        Carbon::setTestNow('2026-11-03 12:00:00');
+
+        try {
+            ['branch' => $branch, 'group' => $tuesdayGroup, 'product' => $product, 'user' => $user] = $this->baseData();
+            $wednesdayGroup = MemberGroup::create([
+                'branch_id' => $branch->id,
+                'group_code' => 'G2',
+                'group_name' => 'Wednesday Group',
+                'meeting_day' => 'Wednesday',
+            ]);
+
+            foreach ([['Tuesday', $tuesdayGroup], ['Wednesday', $wednesdayGroup]] as [$day, $group]) {
+                $member = Member::create([
+                    'membership_number' => "M-{$day}",
+                    'branch_id' => $branch->id,
+                    'group_id' => $group->id,
+                    'first_name' => $day,
+                    'last_name' => 'Member',
+                    'phone' => $day === 'Tuesday' ? '255710000001' : '255710000002',
+                    'created_by' => $user->id,
+                ]);
+                $application = LoanApplication::create([
+                    'application_number' => "APP-{$day}",
+                    'member_id' => $member->id,
+                    'loan_product_id' => $product->id,
+                    'group_id' => $group->id,
+                    'branch_id' => $branch->id,
+                    'requested_amount' => 100000,
+                    'duration_months' => 6,
+                    'status' => 'approved',
+                    'created_by' => $user->id,
+                ]);
+                Loan::create([
+                    'loan_number' => "LN-{$day}",
+                    'loan_application_id' => $application->id,
+                    'member_id' => $member->id,
+                    'group_id' => $group->id,
+                    'loan_product_id' => $product->id,
+                    'branch_id' => $branch->id,
+                    'principal_amount' => 100000,
+                    'total_repayment' => 110000,
+                    'principal_balance' => 100000,
+                    'total_balance' => 110000,
+                    'status' => 'active',
+                ]);
+            }
+
+            $this->getJson('/api/v1/loans')
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.loan_number', 'LN-Tuesday');
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     private function baseData(): array
     {
         $region = Region::create(['name' => 'Test Region']);
         $area = Area::create(['region_id' => $region->id, 'name' => 'Test Area']);
         $branch = Branch::create(['area_id' => $area->id, 'branch_code' => 'BR1', 'branch_name' => 'Branch']);
-        $group = MemberGroup::create(['branch_id' => $branch->id, 'group_code' => 'G1', 'group_name' => 'Group']);
+        $group = MemberGroup::create(['branch_id' => $branch->id, 'group_code' => 'G1', 'group_name' => 'Group', 'meeting_day' => today()->format('l')]);
         $product = LoanProduct::create(['name' => 'Test Loan', 'code' => 'TEST', 'minimum_amount' => 1000, 'maximum_amount' => 1000000, 'minimum_duration_months' => 1, 'maximum_duration_months' => 12, 'annual_interest_rate' => 24, 'repayment_frequency' => 'weekly', 'required_group_witnesses' => 0]);
         $user = User::factory()->create(['branch_id' => $branch->id]);
         Sanctum::actingAs($user);

@@ -17,7 +17,7 @@ class LoanReceivableTest extends TestCase
         $region = Region::create(['name' => 'Region']);
         $area = Area::create(['region_id' => $region->id, 'name' => 'Area']);
         $branch = Branch::create(['area_id' => $area->id, 'branch_code' => 'FEE', 'branch_name' => 'Fees']);
-        $group = MemberGroup::create(['branch_id' => $branch->id, 'group_code' => 'FEE-G', 'group_name' => 'Fees']);
+        $group = MemberGroup::create(['branch_id' => $branch->id, 'group_code' => 'FEE-G', 'group_name' => 'Fees', 'meeting_day' => today()->format('l')]);
         $user = User::factory()->create();
         $member = Member::create(['branch_id' => $branch->id, 'group_id' => $group->id, 'membership_number' => 'FEE-M', 'first_name' => 'Asha', 'last_name' => 'Musa', 'phone' => '255711111112']);
         $product = LoanProduct::create(['name' => 'Fees Loan', 'code' => 'FEE', 'minimum_amount' => 1000, 'maximum_amount' => 2000000, 'minimum_duration_months' => 1, 'maximum_duration_months' => 12, 'repayment_frequency' => 'weekly', 'security_percentage' => 10]);
