@@ -126,7 +126,7 @@ class ApiAccessTest extends TestCase
             ->assertJsonPath('data.status', 'overdue');
     }
 
-    public function test_loan_list_only_returns_loans_for_groups_meeting_today(): void
+    public function test_loan_list_orders_groups_meeting_today_first_without_excluding_other_days(): void
     {
         Carbon::setTestNow('2026-11-03 12:00:00');
 
@@ -177,8 +177,9 @@ class ApiAccessTest extends TestCase
 
             $this->getJson('/api/v1/loans')
                 ->assertOk()
-                ->assertJsonCount(1, 'data')
-                ->assertJsonPath('data.0.loan_number', 'LN-Tuesday');
+                ->assertJsonCount(2, 'data')
+                ->assertJsonPath('data.0.loan_number', 'LN-Tuesday')
+                ->assertJsonPath('data.1.loan_number', 'LN-Wednesday');
         } finally {
             Carbon::setTestNow();
         }

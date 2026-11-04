@@ -11,7 +11,10 @@ class LoanController extends ApiController
     public function index(Request $request)
     {
         $query = Loan::with('member', 'product')
-            ->whereHas('member.group', fn ($group) => $group->where('meeting_day', today()->format('l')))
+            ->orderByRaw(
+                'CASE WHEN EXISTS (SELECT 1 FROM member_groups WHERE member_groups.id = loans.group_id AND LOWER(member_groups.meeting_day) = ?) THEN 0 ELSE 1 END',
+                [strtolower(today()->format('l'))]
+            )
             ->withOverdueStatus()
             ->when($request->status, function ($query, $status) {
                 if ($status === 'overdue') {
