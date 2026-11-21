@@ -143,7 +143,7 @@
                 <div class="card-head"><h2>Tamko na ushahidi wa mwombaji</h2></div>
                 <form class="card-body" method="POST" enctype="multipart/form-data" action="{{ route('admin.loan-applications.compliance.applicant', $application) }}">
                     @csrf @method('PUT')
-                    <p class="muted">Accepts the currently active, versioned VATI loan terms and starts the three-day cancellation period.</p>
+                    <p class="muted">Accepts the currently active, versioned Krismo loan terms and starts the three-day cancellation period.</p>
                     <div class="form-grid">
                         <label>Applicant signature image<input type="file" name="applicant_signature" accept="image/*" required></label>
                         <label>Applicant thumbprint image<input type="file" name="applicant_thumbprint" accept="image/*" required></label>

@@ -11,7 +11,7 @@
         th, td { border: .7px solid #555; padding: 3px 4px; vertical-align: top; }
         th { font-weight: 700; text-align: left; background: #f2f2f2; }
         .no-border td { border: 0; }
-        .header-logo { width: 310px; height: auto; }
+        .brand-name { color: #781f1a; font-size: 28px; font-weight: 700; letter-spacing: .02em; }
         .photo { width: 108px; height: 104px; border: 1px solid #555; text-align: center; vertical-align: middle; }
         .photo img { max-width: 104px; max-height: 100px; }
         .company-address { margin-top: 2px; font-size: 9px; text-align: center; }
@@ -41,7 +41,6 @@
     $money = fn ($value) => 'TZS '.number_format((float) ($value ?? 0), 2);
     $date = fn ($value) => filled($value) ? \Carbon\Carbon::parse($value)->format('d/m/Y') : $blank;
     $dateTime = fn ($value) => filled($value) ? \Carbon\Carbon::parse($value)->format('d/m/Y H:i') : $blank;
-    $logo = base64_encode(file_get_contents(public_path('images/vati_wordmark.png')));
     $photoPath = null;
     if (filled($data['member']['photo_url'])) {
         $photoPath = public_path(ltrim((string) parse_url($data['member']['photo_url'], PHP_URL_PATH), '/'));
@@ -57,11 +56,11 @@
     $documentTypes = collect($data['documents'])->pluck('status', 'document_type');
 @endphp
 
-<div class="footer">VATI Microfinance Limited · Loan Application {{ $data['application_number'] }}</div>
+<div class="footer">Krismo Microfinance Limited · Loan Application {{ $data['application_number'] }}</div>
 
 <table class="no-border">
     <tr>
-        <td class="center"><img class="header-logo" src="data:image/png;base64,{{ $logo }}" alt="VATI Microfinance Limited"><div class="company-address">P.O. Box 4859, Dar es Salaam, Tanzania</div></td>
+        <td class="center"><div class="brand-name">Krismo</div><div class="company-address">P.O. Box 4859, Dar es Salaam, Tanzania</div></td>
         <td class="photo">@if($photo)<img src="data:{{ $photoMime }};base64,{{ $photo }}" alt="Applicant photo">@else<strong>APPLICANT / FAMILY<br>PHOTO</strong><br><span class="muted">Not attached</span>@endif</td>
     </tr>
 </table>
@@ -131,8 +130,8 @@
 </table>
 
 <div class="section">Tamko la ahadi na uthibitisho wa mwombaji</div>
-<p class="statement">Mimi <strong>{{ $data['member']['full_name'] }}</strong>, mwenye kitambulisho Na. <strong>{{ $show($data['member']['national_id'] ?: $data['member']['voter_id']) }}</strong>, ninayeishi <strong>{{ $show($data['member']['physical_address']) }}</strong>, naahidi kulipa mkopo wa VATI Microfinance Limited wa kiasi cha <strong>{{ $money($data['requested_amount']) }}</strong>, pamoja na riba na gharama zilizokubaliwa, kwa marejesho <strong>{{ $data['installment_count'] }}</strong> ya <strong>{{ $money($data['expected_installment']) }}</strong> kila {{ $data['loan_product']['repayment_frequency'] }}.</p>
-<p class="statement">Ninakubali kuwa taarifa nilizotoa ni za kweli; VATI inaweza kuzitumia kwa uchambuzi wa mkopo, kumbukumbu za wakopaji, udhibiti na utekelezaji wa makubaliano. Dhamana itaendelea kushikiliwa hadi deni lote litakapolipwa. Masharti yote yaliyokubaliwa na haki za kisheria za pande zote zitaendelea kutumika.</p>
+<p class="statement">Mimi <strong>{{ $data['member']['full_name'] }}</strong>, mwenye kitambulisho Na. <strong>{{ $show($data['member']['national_id'] ?: $data['member']['voter_id']) }}</strong>, ninayeishi <strong>{{ $show($data['member']['physical_address']) }}</strong>, naahidi kulipa mkopo wa Krismo Microfinance Limited wa kiasi cha <strong>{{ $money($data['requested_amount']) }}</strong>, pamoja na riba na gharama zilizokubaliwa, kwa marejesho <strong>{{ $data['installment_count'] }}</strong> ya <strong>{{ $money($data['expected_installment']) }}</strong> kila {{ $data['loan_product']['repayment_frequency'] }}.</p>
+<p class="statement">Ninakubali kuwa taarifa nilizotoa ni za kweli; Krismo inaweza kuzitumia kwa uchambuzi wa mkopo, kumbukumbu za wakopaji, udhibiti na utekelezaji wa makubaliano. Dhamana itaendelea kushikiliwa hadi deni lote litakapolipwa. Masharti yote yaliyokubaliwa na haki za kisheria za pande zote zitaendelea kutumika.</p>
 @if(filled($data['consent_declaration']))
     <p class="statement small"><strong>Accepted loan terms:</strong> {{ $data['consent_declaration'] }}</p>
 @endif

@@ -31,7 +31,7 @@ class PolicySeeder extends Seeder
                 'policy_title' => 'Passbook Signature Verification',
                 'category' => 'passbook',
                 'description' => 'Passbook must be signed by Loan Officer after each payment',
-                'detailed_content' => 'Hakikisha Kitabu cha marejesho kinasainiwa na Afisa Mikopo baada ya kulipa rajesho. (Make sure that passbook is properly signed by the VATI Microfinance officer after depositing your money).',
+                'detailed_content' => 'Hakikisha Kitabu cha marejesho kinasainiwa na Afisa Mikopo baada ya kulipa rajesho. (Make sure that passbook is properly signed by the Krismo Microfinance officer after depositing your money).',
                 'rules' => [
                     'must_be_signed' => true,
                     'signed_by' => 'loan_officer',
@@ -95,7 +95,7 @@ class PolicySeeder extends Seeder
                 'policy_title' => 'Loan Terms and Conditions Knowledge',
                 'category' => 'loan',
                 'description' => 'Members must understand loan terms and conditions before receiving loan',
-                'detailed_content' => 'Mwanachama anapaswa kujua vizuri vigezo na masharti ya mkopo wa VATI kabla ya kukabidhiwa mkopo husika. (Member must know and understand the terms and conditions of VATI loan before being given the loan).',
+                'detailed_content' => 'Mwanachama anapaswa kujua vizuri vigezo na masharti ya mkopo wa Krismo kabla ya kukabidhiwa mkopo husika. (Member must know and understand the terms and conditions of Krismo loan before being given the loan).',
                 'rules' => [
                     'must_understand' => true,
                     'timing' => 'before_disbursement',
@@ -159,7 +159,7 @@ class PolicySeeder extends Seeder
             [
                 'policy_title' => 'Authorized Personnel Payment',
                 'category' => 'payment',
-                'description' => 'Payments must be made to authorized VATI personnel only',
+                'description' => 'Payments must be made to authorized Krismo personnel only',
                 'detailed_content' => 'Marejesho yote apewe afisa anayetambulika, endapo utakuwa na wasiwasi na mtu muombe kitambulisho chake au piga namba +255 764 897 791. (All payments should be given to a recognized officer. If you have doubt about a person, ask them for identification or call +255 764 897 791).',
                 'rules' => [
                     'authorized_personnel_only' => true,

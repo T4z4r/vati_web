@@ -113,10 +113,10 @@ class MemberController extends Controller
         ])->values()->all();
 
         return $exporter->export(
-            'VATI Members List',
+            'Krismo Members List',
             ['Membership No', 'Name', 'Phone', 'Group', 'Branch', 'Joined', 'Created at', 'Status'],
             $rows,
-            'VATI-members-'.now()->format('Ymd-His'),
+            'KRISMO-members-'.now()->format('Ymd-His'),
             $format
         );
     }
@@ -249,7 +249,7 @@ class MemberController extends Controller
 
         return Pdf::loadView('pdf.member-passbook', compact('member'))
             ->setPaper('a4')
-            ->download('VATI-member-'.$member->membership_number.'.pdf');
+            ->download('KRISMO-member-'.$member->membership_number.'.pdf');
     }
 
     public function edit(Request $request, Member $member)

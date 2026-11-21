@@ -7,7 +7,7 @@
     border: 2px solid rgba(255, 255, 255, 0.4);
     border-top-color: #fff;
     border-radius: 50%;
-    animation: vati-btn-spin 0.6s linear infinite;
+    animation: krismo-btn-spin 0.6s linear infinite;
 }
 
 .btn-secondary .btn-spinner,
@@ -22,7 +22,7 @@ button[disabled] {
     opacity: 0.75;
 }
 
-@keyframes vati-btn-spin {
+@keyframes krismo-btn-spin {
     to {
         transform: rotate(360deg);
     }

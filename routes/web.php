@@ -24,7 +24,7 @@ use App\Http\Controllers\Web\UserController;
 use App\Http\Middleware\SetLocale;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => auth()->check() ? redirect()->route('admin.dashboard') : view('auth.login'))->name('home');
+Route::get('/', fn () => auth()->check() ? redirect()->route('admin.dashboard') : view('welcome'))->name('home');
 Route::get('locale/{locale}', function (string $locale) {
     abort_unless(in_array($locale, SetLocale::SUPPORTED, true), 404);
     session(['locale' => $locale]);

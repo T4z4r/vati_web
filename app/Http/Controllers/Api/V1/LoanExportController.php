@@ -17,6 +17,6 @@ class LoanExportController extends ApiController
 
         return Pdf::loadView('pdf.loan-details', compact('loan'))
             ->setPaper('a4')
-            ->download('VATI-loan-'.$loan->loan_number.'.pdf');
+            ->download('KRISMO-loan-'.$loan->loan_number.'.pdf');
     }
 }

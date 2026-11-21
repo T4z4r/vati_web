@@ -160,10 +160,10 @@ class LoanApplicationController extends Controller
         ])->values()->all();
 
         return $exporter->export(
-            'VATI Loan Applications List',
+            'Krismo Loan Applications List',
             ['Application No', 'Member', 'Group', 'Product', 'Requested Amount', 'Duration', 'Created', 'Status'],
             $rows,
-            'VATI-loan-applications-'.now()->format('Ymd-His'),
+            'KRISMO-loan-applications-'.now()->format('Ymd-His'),
             $format
         );
     }
@@ -255,7 +255,7 @@ class LoanApplicationController extends Controller
 
         return Pdf::loadView('pdf.loan-application', compact('data'))
             ->setPaper('a4')
-            ->download('VATI-loan-application-'.$loanApplication->application_number.'.pdf');
+            ->download('KRISMO-loan-application-'.$loanApplication->application_number.'.pdf');
     }
 
     public function submit(Request $request, LoanApplication $loanApplication, ApplicationComplianceService $compliance, LoanApprovalService $approvals)

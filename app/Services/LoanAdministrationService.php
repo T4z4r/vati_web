@@ -50,7 +50,7 @@ class LoanAdministrationService
             'expires_at' => $issuedAt->copy()->addDays(14),
             'delivery_method' => $data['delivery_method'],
             'delivery_reference' => $data['delivery_reference'] ?? null,
-            'notice_text' => $data['notice_text'] ?? "Notice is given that the outstanding VATI loan debt must be remedied within fourteen days of {$issuedAt->toDateString()}.",
+            'notice_text' => $data['notice_text'] ?? "Notice is given that the outstanding Krismo loan debt must be remedied within fourteen days of {$issuedAt->toDateString()}.",
             'issued_by' => $user->id,
         ]);
         activity()->causedBy($user)->performedOn($loan)->withProperties(['expires_at' => $notice->expires_at])->log('Fourteen-day default notice issued');

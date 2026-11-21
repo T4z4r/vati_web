@@ -12,7 +12,7 @@
                 panel.hidden = panel.dataset.panel !== target;
             });
 
-            window.dispatchEvent(new CustomEvent('vati:tab-shown', {
+            window.dispatchEvent(new CustomEvent('krismo:tab-shown', {
                 detail: {
                     tab: target
                 }

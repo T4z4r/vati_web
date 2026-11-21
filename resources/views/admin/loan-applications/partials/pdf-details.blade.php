@@ -45,7 +45,7 @@
             <tr><th>Number of dependants</th><td>{{ $kyc?->number_of_dependants ?? 0 }}</td></tr>
             <tr><th>House roof</th><td>{{ $display($kyc?->house_roof_type) }}</td></tr>
             <tr><th>House fence</th><td>{{ $display($kyc?->house_fence_type) }}</td></tr>
-            <tr><th>VATI family / group relationship</th><td>Not recorded in member profile</td></tr>
+            <tr><th>Krismo family / group relationship</th><td>Not recorded in member profile</td></tr>
         </tbody>
     </table>
 

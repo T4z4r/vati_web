@@ -50,7 +50,7 @@ class ExportService
         }
 
         $zip = new ZipArchive;
-        $path = tempnam(sys_get_temp_dir(), 'vati-export-');
+        $path = tempnam(sys_get_temp_dir(), 'krismo-export-');
 
         if ($zip->open($path, ZipArchive::OVERWRITE) !== true) {
             throw new \RuntimeException('Unable to create the Excel export file.');

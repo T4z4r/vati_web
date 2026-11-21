@@ -10,7 +10,7 @@ class SystemSettingSeeder extends Seeder
     public function run(): void
     {
         $settings = [
-            ['key' => 'organization_name', 'value' => 'VATI Microfinance', 'type' => 'string', 'group' => 'general', 'description' => 'Organization name displayed across the system.'],
+            ['key' => 'organization_name', 'value' => 'Krismo Microfinance', 'type' => 'string', 'group' => 'general', 'description' => 'Organization name displayed across the system.'],
             ['key' => 'organization_phone', 'value' => '', 'type' => 'string', 'group' => 'general', 'description' => 'Primary contact phone number.'],
             ['key' => 'organization_email', 'value' => '', 'type' => 'string', 'group' => 'general', 'description' => 'Primary contact email address.'],
             ['key' => 'currency', 'value' => 'TZS', 'type' => 'string', 'group' => 'general', 'description' => 'Currency code used for all monetary values.'],

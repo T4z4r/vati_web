@@ -21,8 +21,8 @@ foreach (Loan::select('loan_number','principal_amount','calc_vat','calc_charges'
         $l->loan_number, $l->principal_amount, $l->calc_vat, $l->calc_charges, $l->total_fees_and_vat, $l->calc_security_amount, $l->calc_amount_receivable, $l->total_repayment);
 }
 
-echo "\n=== Calculator for VATI-WEEKLY @ 1,000,000 / 6 mo ===\n";
-$product = LoanProduct::where('code','VATI-WEEKLY')->first();
+echo "\n=== Calculator for KRISMO-WEEKLY @ 1,000,000 / 6 mo ===\n";
+$product = LoanProduct::where('code','KRISMO-WEEKLY')->first();
 if ($product) {
     $calc = new LoanCalculatorService();
     $fig = $calc->calculate($product, 1000000.0, 6);

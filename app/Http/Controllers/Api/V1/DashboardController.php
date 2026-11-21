@@ -59,7 +59,7 @@ class DashboardController extends ApiController
             'reviewed_today' => $reviewedToday,
             'returned_cases' => $returnedCases,
             'high_risk_cases' => $highRiskCases,
-            'daily_target' => (int) config('vati.credit_daily_target', 10),
+            'daily_target' => (int) config('krismo.credit_daily_target', 10),
             'daily_completed' => $reviewedToday,
             'gross_loan_portfolio' => $portfolio['gross_loan_portfolio'],
             'active_loans' => $portfolio['active_loans'],

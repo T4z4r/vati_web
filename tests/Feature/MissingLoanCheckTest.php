@@ -152,7 +152,7 @@ class MissingLoanCheckTest extends TestCase
         $this->assertSame($application->group_id, $loan->group_id);
         $this->assertSame($application->branch_id, $loan->branch_id);
         $this->assertSame($fixtures['product']->id, $loan->loan_product_id);
-        $this->assertStringStartsWith('VATI-LN-', $loan->loan_number);
+        $this->assertStringStartsWith('KRISMO-LN-', $loan->loan_number);
         $this->assertAmount(900000, $loan->principal_amount, 'loan principal_amount');
         $this->assertAmount(900000, $loan->principal_balance, 'loan principal_balance');
         $this->assertSame(6, $loan->number_of_installments);

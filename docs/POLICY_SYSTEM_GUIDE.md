@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Policy System provides a centralized way to manage and enforce VATI Microfinance business rules, terms, and conditions captured in the Member's Passbook and other regulatory documents.
+The Policy System provides a centralized way to manage and enforce Krismo Microfinance business rules, terms, and conditions captured in the Member's Passbook and other regulatory documents.
 
 ## Policy Model
 
@@ -247,7 +247,7 @@ Policy::updateOrCreate(
 
 ## Contact Information in Policies
 
-Policies maintain VATI's contact details for member inquiries:
+Policies maintain Krismo's contact details for member inquiries:
 
 - **Phone**: +255 764 897 791
 - **Address**: P.O. Box 4859, Dar es Salaam, Tanzania

@@ -8,7 +8,7 @@
 
 ## Overview
 
-Complete redesign of Member Registration (create) and Member Details (show) views to match the VATI Microfinance Member's Passbook (Kitabu cha Marejesho ya Mteja) PDF layout. Added comprehensive document attachment and management system for all member documents.
+Complete redesign of Member Registration (create) and Member Details (show) views to match the Krismo Microfinance Member's Passbook (Kitabu cha Marejesho ya Mteja) PDF layout. Added comprehensive document attachment and management system for all member documents.
 
 ---
 
@@ -424,7 +424,7 @@ This provides access to all member documents in reverse chronological order.
 
 ## Summary
 
-✅ **All member registration and details views have been completely redesigned to match the VATI Microfinance Member's Passbook layout.**
+✅ **All member registration and details views have been completely redesigned to match the Krismo Microfinance Member's Passbook layout.**
 
 ✅ **Complete document attachment and management system implemented.**
 

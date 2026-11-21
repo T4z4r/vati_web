@@ -295,7 +295,7 @@ class ApplicationDetailService
             $signals[] = ['code' => 'high_debt_service_ratio', 'severity' => $dsr > 60 ? 'critical' : 'warning', 'title' => 'High debt-service ratio', 'detail' => "Debt-service ratio is {$dsr}%."];
         }
         if ((float) ($application->assessment?->existing_external_debt ?? 0) > 0) {
-            $signals[] = ['code' => 'external_debt', 'severity' => 'warning', 'title' => 'External debt declared', 'detail' => 'The affordability review includes debt outside VATI.'];
+            $signals[] = ['code' => 'external_debt', 'severity' => 'warning', 'title' => 'External debt declared', 'detail' => 'The affordability review includes debt outside Krismo.'];
         }
         if ($application->documents->where('is_required', true)->contains(fn ($document) => $document->verification_status !== 'verified')) {
             $signals[] = ['code' => 'unverified_documents', 'severity' => 'warning', 'title' => 'Documents require verification', 'detail' => 'One or more required documents have not been verified.'];

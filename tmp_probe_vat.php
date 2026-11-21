@@ -23,8 +23,8 @@ Loan::select('id', 'loan_number', 'principal_amount', 'calc_vat', 'calc_charges'
             $l->id, $l->loan_number, $l->principal_amount, $l->calc_vat, $l->calc_charges, $l->total_fees_and_vat, $l->calc_amount_receivable, $l->total_repayment);
     });
 
-echo "\n=== Calculator output for VATI-WEEKLY @ 1,000,000 / 6 months ===\n";
-$product = LoanProduct::where('code', 'VATI-WEEKLY')->first();
+echo "\n=== Calculator output for KRISMO-WEEKLY @ 1,000,000 / 6 months ===\n";
+$product = LoanProduct::where('code', 'KRISMO-WEEKLY')->first();
 if ($product) {
     try {
         $fig = (new LoanCalculatorService())->calculate($product, 1000000, 6);

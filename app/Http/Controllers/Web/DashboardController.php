@@ -43,7 +43,7 @@ class DashboardController extends Controller
         $reviewedToday = (clone $assigned)->whereIn('status', [ApplicationStatus::RECOMMENDED, ApplicationStatus::APPROVED, ApplicationStatus::REJECTED])->where('updated_at', '>=', $todayStart)->count();
         $returnedCases = (clone $assigned)->where('status', ApplicationStatus::RETURNED)->count();
         $highRiskCases = (clone $assigned)->whereIn('risk_level', ['high', 'critical'])->whereIn('status', [ApplicationStatus::CREDIT_REVIEW, ApplicationStatus::RECOMMENDED])->count();
-        $dailyTarget = (int) config('vati.credit_daily_target', 10);
+        $dailyTarget = (int) config('krismo.credit_daily_target', 10);
 
         $priorityApplications = (clone $assigned)
             ->whereIn('status', [ApplicationStatus::SUBMITTED, ApplicationStatus::CREDIT_REVIEW])

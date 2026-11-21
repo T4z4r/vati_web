@@ -8,6 +8,6 @@ class TestMail extends Mailable
 {
     public function build(): static
     {
-        return $this->subject('VATI test email')->text('emails.test');
+        return $this->subject('Krismo test email')->text('emails.test');
     }
 }

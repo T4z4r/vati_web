@@ -40,7 +40,7 @@ class AppVersionController extends Controller
         ]);
 
         $file = $request->file('apk');
-        $fileName = 'vati-'.$data['version_name'].'-'.time().'.apk';
+        $fileName = 'KRISMO-'.$data['version_name'].'-'.time().'.apk';
         $path = $file->storeAs('apk', $fileName, 'public');
 
         if (! empty($data['is_latest'])) {

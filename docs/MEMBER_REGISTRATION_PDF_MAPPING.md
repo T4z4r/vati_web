@@ -1,6 +1,6 @@
 # Member Registration PDF Field Mapping
 
-This document maps all fields from the VATI Microfinance Member's Passbook (Kitabu cha Marejesho ya Mteja) PDF to the database schema and member registration form.
+This document maps all fields from the Krismo Microfinance Member's Passbook (Kitabu cha Marejesho ya Mteja) PDF to the database schema and member registration form.
 
 ## PDF Fields Mapping
 

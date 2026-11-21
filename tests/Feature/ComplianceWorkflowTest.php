@@ -53,7 +53,7 @@ class ComplianceWorkflowTest extends TestCase
         $this->admin = User::factory()->create(['branch_id' => $branch->id]);
         $this->admin->assignRole('super_admin');
         $this->group = MemberGroup::create(['branch_id' => $branch->id, 'group_code' => 'UBG-G1', 'group_name' => 'Ubungo Group']);
-        $this->member = Member::create(['membership_number' => 'VATI-M-TEST', 'branch_id' => $branch->id, 'group_id' => $this->group->id, 'first_name' => 'Asha', 'last_name' => 'Musa', 'phone' => '255710000001', 'created_by' => $this->admin->id]);
+        $this->member = Member::create(['membership_number' => 'KRISMO-M-TEST', 'branch_id' => $branch->id, 'group_id' => $this->group->id, 'first_name' => 'Asha', 'last_name' => 'Musa', 'phone' => '255710000001', 'created_by' => $this->admin->id]);
         GroupMembership::create(['member_id' => $this->member->id, 'group_id' => $this->group->id, 'joined_at' => today(), 'status' => 'active']);
         $this->product = LoanProduct::create(['name' => 'Test Loan', 'code' => 'TEST', 'minimum_amount' => 1000, 'maximum_amount' => 1000000, 'minimum_duration_months' => 1, 'maximum_duration_months' => 12, 'annual_interest_rate' => 24, 'repayment_frequency' => 'weekly', 'required_group_witnesses' => 0]);
         $this->term = LoanTerm::create(['version' => 'TEST-1', 'title' => 'Test terms', 'body' => 'The applicant accepts the loan declaration.', 'effective_from' => today(), 'is_active' => true]);
@@ -132,7 +132,7 @@ class ComplianceWorkflowTest extends TestCase
         $replacement = app(LoanAdministrationService::class)->replacePassbook($this->member, $this->admin, ['reason' => 'lost', 'payment_reference' => 'RCPT-1000']);
         $this->assertSame(1000.0, (float) $replacement->fee_amount);
 
-        $secondApplication = $this->application(ApplicationStatus::APPROVED, 'VATI-LAF-2');
+        $secondApplication = $this->application(ApplicationStatus::APPROVED, 'KRISMO-LAF-2');
         $loan = $this->loan($secondApplication, LoanStatus::ACTIVE);
         $notice = app(LoanAdministrationService::class)->issueDefaultNotice($loan, $this->admin, ['delivery_method' => 'hand']);
         $this->assertEquals(14, $notice->issued_at->diffInDays($notice->expires_at));
@@ -144,7 +144,7 @@ class ComplianceWorkflowTest extends TestCase
         $this->assertNotNull($clearance->authorized_at);
     }
 
-    private function application(ApplicationStatus $status = ApplicationStatus::DRAFT, string $number = 'VATI-LAF-1'): LoanApplication
+    private function application(ApplicationStatus $status = ApplicationStatus::DRAFT, string $number = 'KRISMO-LAF-1'): LoanApplication
     {
         return LoanApplication::create(['application_number' => $number, 'member_id' => $this->member->id, 'loan_product_id' => $this->product->id, 'group_id' => $this->group->id, 'branch_id' => $this->member->branch_id, 'requested_amount' => 1000, 'duration_months' => 1, 'status' => $status, 'created_by' => $this->admin->id]);
     }
@@ -156,6 +156,6 @@ class ComplianceWorkflowTest extends TestCase
 
     private function loan(LoanApplication $application, LoanStatus $status): Loan
     {
-        return Loan::create(['loan_number' => 'VATI-L-'.(Loan::count() + 1), 'loan_application_id' => $application->id, 'member_id' => $this->member->id, 'group_id' => $this->group->id, 'loan_product_id' => $this->product->id, 'branch_id' => $this->member->branch_id, 'principal_amount' => 1000, 'interest_amount' => 200, 'total_repayment' => 1200, 'principal_balance' => 1000, 'interest_balance' => 200, 'total_balance' => 1200, 'number_of_installments' => 1, 'installment_amount' => 1200, 'status' => $status]);
+        return Loan::create(['loan_number' => 'KRISMO-L-'.(Loan::count() + 1), 'loan_application_id' => $application->id, 'member_id' => $this->member->id, 'group_id' => $this->group->id, 'loan_product_id' => $this->product->id, 'branch_id' => $this->member->branch_id, 'principal_amount' => 1000, 'interest_amount' => 200, 'total_repayment' => 1200, 'principal_balance' => 1000, 'interest_balance' => 200, 'total_balance' => 1200, 'number_of_installments' => 1, 'installment_amount' => 1200, 'status' => $status]);
     }
 }

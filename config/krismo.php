@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'credit_daily_target' => (int) env('VATI_CREDIT_DAILY_TARGET', 10),
+    'credit_daily_target' => (int) env('KRISMO_CREDIT_DAILY_TARGET', 10),
 
     // Flat interest factors (not percentages), keyed by duration in months.
     // Each factor is the total interest charged over the whole tenure as a

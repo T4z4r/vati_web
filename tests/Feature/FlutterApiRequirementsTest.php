@@ -13,7 +13,7 @@ use App\Models\MemberGroup;
 use App\Models\Region;
 use App\Models\SystemSetting;
 use App\Models\User;
-use App\Notifications\VatiDatabaseNotification;
+use App\Notifications\KrismoDatabaseNotification;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -54,7 +54,7 @@ class FlutterApiRequirementsTest extends TestCase
         $this->creditOfficer = User::factory()->create(['branch_id' => $this->branch->id]);
         $this->creditOfficer->assignRole('credit_officer');
         $this->group = MemberGroup::create(['branch_id' => $this->branch->id, 'group_code' => 'KIN-G1', 'group_name' => 'Tumaini', 'loan_officer_id' => $this->admin->id]);
-        $this->member = Member::create(['membership_number' => 'VATI-M-100', 'branch_id' => $this->branch->id, 'group_id' => $this->group->id, 'first_name' => 'Asha', 'last_name' => 'Musa', 'phone' => '255710555100', 'status' => 'active', 'created_by' => $this->admin->id]);
+        $this->member = Member::create(['membership_number' => 'KRISMO-M-100', 'branch_id' => $this->branch->id, 'group_id' => $this->group->id, 'first_name' => 'Asha', 'last_name' => 'Musa', 'phone' => '255710555100', 'status' => 'active', 'created_by' => $this->admin->id]);
         GroupMembership::create(['member_id' => $this->member->id, 'group_id' => $this->group->id, 'joined_at' => today(), 'status' => 'active']);
         $this->product = LoanProduct::create(['name' => 'Biashara', 'code' => 'BIZ', 'minimum_amount' => 1000, 'maximum_amount' => 1000000, 'minimum_duration_months' => 1, 'maximum_duration_months' => 12, 'annual_interest_rate' => 24, 'repayment_frequency' => 'weekly', 'required_group_witnesses' => 0]);
     }
@@ -84,7 +84,7 @@ class FlutterApiRequirementsTest extends TestCase
         $application = $this->application(ApplicationStatus::CREDIT_REVIEW, $this->creditOfficer->id);
         Sanctum::actingAs($this->creditOfficer);
         $this->getJson("/api/v1/loan-applications/{$application->id}")
-            ->assertOk()->assertJsonPath('data.member.member_number', 'VATI-M-100')
+            ->assertOk()->assertJsonPath('data.member.member_number', 'KRISMO-M-100')
             ->assertJsonStructure(['data' => ['member', 'group', 'assessment', 'documents', 'risk_signals', 'history']]);
         $officerDashboard = $this->getJson('/api/v1/dashboard')
             ->assertOk()
@@ -159,12 +159,12 @@ class FlutterApiRequirementsTest extends TestCase
         $this->get("/api/v1/members/{$memberId}/export")
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf')
-            ->assertDownload('VATI-member-'.Member::findOrFail($memberId)->membership_number.'.pdf');
+            ->assertDownload('KRISMO-member-'.Member::findOrFail($memberId)->membership_number.'.pdf');
     }
 
     public function test_notification_read_state_and_member_photo_upload_work(): void
     {
-        $this->admin->notify(new VatiDatabaseNotification(['type' => 'test_alert', 'title' => 'Review required', 'message' => 'A case needs attention.']));
+        $this->admin->notify(new KrismoDatabaseNotification(['type' => 'test_alert', 'title' => 'Review required', 'message' => 'A case needs attention.']));
         Sanctum::actingAs($this->admin);
         $list = $this->getJson('/api/v1/notifications?read=0')->assertOk()->assertJsonPath('meta.unread_count', 1);
         $id = $list->json('data.0.id');
@@ -190,22 +190,22 @@ class FlutterApiRequirementsTest extends TestCase
     {
         Sanctum::actingAs($this->admin);
         $region = $this->postJson('/api/v1/regions', ['name' => 'Mwanza', 'code' => 'MANUAL'])
-            ->assertCreated()->assertJsonPath('data.code', 'VATI-REG-'.now()->year.'-000002');
+            ->assertCreated()->assertJsonPath('data.code', 'KRISMO-REG-'.now()->year.'-000002');
         $regionId = $region->json('data.id');
         $this->putJson("/api/v1/regions/{$regionId}", ['name' => 'Mwanza Updated', 'code' => 'CHANGED'])
-            ->assertOk()->assertJsonPath('data.code', 'VATI-REG-'.now()->year.'-000002');
+            ->assertOk()->assertJsonPath('data.code', 'KRISMO-REG-'.now()->year.'-000002');
 
         $areaId = $this->postJson('/api/v1/areas', ['region_id' => $regionId, 'name' => 'Ilemela'])
-            ->assertCreated()->assertJsonPath('data.code', 'VATI-AREA-'.now()->year.'-000002')->json('data.id');
+            ->assertCreated()->assertJsonPath('data.code', 'KRISMO-AREA-'.now()->year.'-000002')->json('data.id');
         $branchId = $this->postJson('/api/v1/branches', ['area_id' => $areaId, 'branch_name' => 'Ilemela Branch'])
-            ->assertCreated()->assertJsonPath('data.branch_code', 'VATI-BR-'.now()->year.'-000002')->json('data.id');
+            ->assertCreated()->assertJsonPath('data.branch_code', 'KRISMO-BR-'.now()->year.'-000002')->json('data.id');
         $this->postJson('/api/v1/groups', ['branch_id' => $branchId, 'group_name' => 'Upendo Group'])
-            ->assertCreated()->assertJsonPath('data.group_code', 'VATI-GRP-'.now()->year.'-000002');
+            ->assertCreated()->assertJsonPath('data.group_code', 'KRISMO-GRP-'.now()->year.'-000002');
         $this->postJson('/api/v1/loan-products', [
             'name' => 'Automatic Product', 'minimum_amount' => 1000, 'maximum_amount' => 500000,
             'minimum_duration_months' => 1, 'maximum_duration_months' => 12,
             'annual_interest_rate' => 20, 'interest_method' => 'flat', 'repayment_frequency' => 'weekly',
-        ])->assertCreated()->assertJsonPath('data.code', 'VATI-LP-'.now()->year.'-000002');
+        ])->assertCreated()->assertJsonPath('data.code', 'KRISMO-LP-'.now()->year.'-000002');
     }
 
     public function test_group_created_by_loan_officer_is_auto_assigned_to_them(): void
@@ -332,7 +332,7 @@ class FlutterApiRequirementsTest extends TestCase
     private function application(ApplicationStatus $status = ApplicationStatus::DRAFT, ?int $assignedTo = null): LoanApplication
     {
         return LoanApplication::create([
-            'application_number' => 'VATI-LAF-'.(LoanApplication::count() + 1),
+            'application_number' => 'KRISMO-LAF-'.(LoanApplication::count() + 1),
             'member_id' => $this->member->id, 'loan_product_id' => $this->product->id,
             'group_id' => $this->group->id, 'branch_id' => $this->branch->id,
             'requested_amount' => 100000, 'duration_months' => 6, 'status' => $status,

@@ -178,8 +178,8 @@
                         <div class="detail"><small>Paa / uzio wa nyumba</small><strong data-member-field="house_structure">—</strong></div>
                         <div class="detail"><small>Mapato ya kaya kwa mwezi</small><strong data-member-field="household_monthly_income">—</strong></div>
                         <div class="detail"><small>Matumizi ya kaya kwa mwezi</small><strong data-member-field="household_monthly_expenses">—</strong></div>
-                        <div class="detail"><small>Salio la mkopo wa VATI</small><strong data-member-field="current_loan_balance">—</strong></div>
-                        <div class="detail"><small>Ndugu VATI / kikundi</small><strong data-member-field="vati_family">—</strong></div>
+                        <div class="detail"><small>Salio la mkopo wa Krismo</small><strong data-member-field="current_loan_balance">—</strong></div>
+                        <div class="detail"><small>Ndugu Krismo / kikundi</small><strong data-member-field="krismo_family">—</strong></div>
                         <div class="detail"><small>Familia / mali / wateule</small><strong data-member-field="record_counts">—</strong></div>
                     </div>
                     <p class="muted" style="margin:16px 0 0">Sahihisha taarifa zisizo sahihi kwenye wasifu wa mwanachama kabla ya kuunda ombi hili.</p>
@@ -403,7 +403,7 @@
                 household_monthly_income: formatMoney(profile.household_monthly_income || 0),
                 household_monthly_expenses: formatMoney(profile.household_monthly_expenses || 0),
                 current_loan_balance: formatMoney(profile.current_loan_balance || 0),
-                vati_family: text(profile.has_vati_family_member ? profile.vati_family_member_name || 'Family member in VATI' : 'No VATI family member', profile.family_member_is_group_member ? profile.group_family_member_name || 'Family member in group' : null),
+                krismo_family: text(profile.has_vati_family_member ? profile.vati_family_member_name || 'Family member in Krismo' : 'No Krismo family member', profile.family_member_is_group_member ? profile.group_family_member_name || 'Family member in group' : null),
                 record_counts: `${profile.family_members_count} family · ${profile.assets_count} assets · ${profile.nominees_count} nominees`,
             };
 
@@ -437,8 +437,8 @@
         }
 
         // Use the same configured tiers and installment counts as LoanCalculatorService.
-        const interestTiers = @json(config('vati.interest_tiers', []));
-        const installmentWeeks = @json(config('vati.installment_weeks', []));
+        const interestTiers = @json(config('krismo.interest_tiers', []));
+        const installmentWeeks = @json(config('krismo.installment_weeks', []));
 
         function weeklyInstallmentsFor(duration) {
             return Math.max(1, installmentWeeks[duration] ?? duration * 4);

@@ -5,7 +5,7 @@ namespace App\Notifications;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
-class VatiDatabaseNotification extends Notification
+class KrismoDatabaseNotification extends Notification
 {
     use Queueable;
 

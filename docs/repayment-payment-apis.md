@@ -52,7 +52,7 @@ Content-Type: application/json
     "id": 42,
     "uuid": null,
     "idempotency_key": null,
-    "payment_number": "VATI-PAY-2026-000007",
+    "payment_number": "KRISMO-PAY-2026-000007",
     "member_id": 3,
     "loan_id": 5,
     "branch_id": 1,
@@ -85,7 +85,7 @@ Content-Type: application/json
   },
   "loan": {
     "id": 5,
-    "loan_number": "VATI-L-2026-000003",
+    "loan_number": "KRISMO-L-2026-000003",
     "status": "active",
     "principal_balance": "850000.00",
     "interest_balance": "0.00",
@@ -165,7 +165,7 @@ Content-Type: application/json
   "message": "Payment reversed successfully.",
   "data": {
     "id": 42,
-    "payment_number": "VATI-PAY-2026-000007",
+    "payment_number": "KRISMO-PAY-2026-000007",
     "amount": "150000.00",
     "status": "reversed",
     "reversed_by": 1,

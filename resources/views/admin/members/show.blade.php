@@ -99,7 +99,7 @@
                 <tr><th>Issuing branch address</th><td>{{ $display($member->branch?->address) }}</td></tr>
                 <tr><th>Issued / registered by</th><td>{{ $display($member->createdBy?->name) }}</td></tr>
                 <tr><th>Branch manager</th><td>{{ $display($member->branch?->manager?->name) }}</td></tr>
-                <tr><th>Family member in VATI</th><td>{{ $member->has_vati_family_member ? $display($member->vati_family_member_name) : 'No' }}</td></tr>
+                <tr><th>Family member in Krismo</th><td>{{ $member->has_vati_family_member ? $display($member->vati_family_member_name) : 'No' }}</td></tr>
                 <tr><th>Family member in group</th><td>{{ $member->family_member_is_group_member ? $display($member->group_family_member_name) : 'No' }}</td></tr>
                 <tr><th>Record created</th><td>{{ $member->created_at?->format('d M Y H:i') ?? '—' }}</td></tr>
             </tbody>

@@ -11,7 +11,7 @@
         th, td { border: .7px solid #555; padding: 3px 4px; vertical-align: top; }
         th { background: #f2f2f2; font-weight: 700; text-align: left; }
         .no-border td { border: 0; }
-        .header-logo { width: 300px; height: auto; }
+        .brand-name { color: #781f1a; font-size: 28px; font-weight: 700; letter-spacing: .02em; }
         .company-address { margin-top: 3px; font-size: 9px; text-align: center; }
         .title { margin: 8px 0; padding: 5px; color: #fff; background: #111; font-size: 12px; font-weight: 700; text-align: center; }
         .section { margin: 7px 0 3px; padding: 4px; color: #fff; background: #111; font-size: 9px; font-weight: 700; text-align: center; text-transform: uppercase; }
@@ -38,7 +38,6 @@
     $moneySigned = fn ($value) => 'TZS '.$money($value);
     $date = fn ($value) => filled($value) ? \Carbon\Carbon::parse($value)->format('d/m/Y') : $blank;
     $dateTime = fn ($value) => filled($value) ? \Carbon\Carbon::parse($value)->format('d/m/Y H:i') : $blank;
-    $logo = base64_encode(file_get_contents(public_path('images/vati_wordmark.png')));
     $status = $loan->effective_status->value;
     $paidInstallments = $loan->installments->where('status', 'paid')->count();
     $repaymentProgress = $loan->total_repayment > 0
@@ -46,11 +45,11 @@
         : 0;
 @endphp
 
-<div class="footer">VATI Microfinance Limited · Loan Details · {{ $loan->loan_number }}</div>
+<div class="footer">Krismo Microfinance Limited · Loan Details · {{ $loan->loan_number }}</div>
 
 <table class="no-border">
     <tr>
-        <td class="center"><img class="header-logo" src="data:image/png;base64,{{ $logo }}" alt="VATI Microfinance Limited"><div class="company-address">P.O. Box 4859, Dar es Salaam, Tanzania</div></td>
+        <td class="center"><div class="brand-name">Krismo</div><div class="company-address">P.O. Box 4859, Dar es Salaam, Tanzania</div></td>
     </tr>
 </table>
 
@@ -217,6 +216,6 @@
 </table>
 @endif
 
-<p class="center" style="margin-top:24px"><strong>VATI MICROFINANCE LIMITED</strong><br>Mkopo: {{ $loan->loan_number }} · Mwanachama: {{ $loan->member?->first_name }} {{ $loan->member?->last_name }} · {{ $loan->member?->membership_number }}</p>
+<p class="center" style="margin-top:24px"><strong>Krismo Microfinance Limited</strong><br>Mkopo: {{ $loan->loan_number }} · Mwanachama: {{ $loan->member?->first_name }} {{ $loan->member?->last_name }} · {{ $loan->member?->membership_number }}</p>
 </body>
 </html>

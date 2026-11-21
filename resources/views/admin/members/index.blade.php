@@ -5,7 +5,7 @@
         <div>
             <p class="eyebrow">{{ __('MEMBER MANAGEMENT') }}</p>
             <h1>{{ __('Members') }}</h1>
-            <p>{{ __('Search and manage registered VATI members.') }}</p>
+            <p>{{ __('Search and manage registered Krismo members.') }}</p>
         </div>
         <div class="head-actions">
             <a class="btn btn-primary" href="{{ route('admin.members.create') }}"><span class="ph ph-user-plus" aria-hidden="true"></span> {{ __('Register member') }}</a>

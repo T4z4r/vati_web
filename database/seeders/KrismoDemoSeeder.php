@@ -37,7 +37,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use RuntimeException;
 
-class VatiDemoSeeder extends Seeder
+class KrismoDemoSeeder extends Seeder
 {
     public function run(): void
     {
@@ -55,26 +55,26 @@ class VatiDemoSeeder extends Seeder
             );
 
             $branch = Branch::updateOrCreate(
-                ['branch_code' => 'VATI-BR-DSM-001'],
+                ['branch_code' => 'KRISMO-BR-DSM-001'],
                 [
                     'area_id' => $area->id,
                     'branch_name' => 'Kinondoni Branch',
                     'phone' => '+255 22 219 0001',
-                    'email' => 'kinondoni@vati.co.tz',
+                    'email' => 'kinondoni@krismo.co.tz',
                     'address' => 'Mikocheni, Kinondoni, Dar es Salaam',
                     'status' => true,
                 ]
             );
 
-            $manager = $this->user('branch.manager@vati.co.tz', 'Branch Manager', $branch->id, 'branch_manager');
-            $loanOfficer = $this->user('loan.officer@vati.co.tz', 'Loan Officer', $branch->id, 'loan_officer');
-            $creditOfficer = $this->user('credit.officer@vati.co.tz', 'Credit Officer', $branch->id, 'credit_officer');
-            $cashier = $this->user('cashier@vati.co.tz', 'Cashier', $branch->id, 'cashier');
+            $manager = $this->user('branch.manager@krismo.co.tz', 'Branch Manager', $branch->id, 'branch_manager');
+            $loanOfficer = $this->user('loan.officer@krismo.co.tz', 'Loan Officer', $branch->id, 'loan_officer');
+            $creditOfficer = $this->user('credit.officer@krismo.co.tz', 'Credit Officer', $branch->id, 'credit_officer');
+            $cashier = $this->user('cashier@krismo.co.tz', 'Cashier', $branch->id, 'cashier');
 
             $branch->update(['manager_id' => $manager->id]);
 
             $group = MemberGroup::updateOrCreate(
-                ['group_code' => 'VATI-GRP-DSM-001'],
+                ['group_code' => 'KRISMO-GRP-DSM-001'],
                 [
                     'branch_id' => $branch->id,
                     'group_name' => 'Mikocheni Women Entrepreneurs',
@@ -91,7 +91,7 @@ class VatiDemoSeeder extends Seeder
 
             $members = collect([
                 [
-                    'membership_number' => 'VATI-M-2026-000001',
+                    'membership_number' => 'KRISMO-M-2026-000001',
                     'first_name' => 'Asha',
                     'middle_name' => 'Juma',
                     'last_name' => 'Mwakalinga',
@@ -102,7 +102,7 @@ class VatiDemoSeeder extends Seeder
                     'business_address' => 'Mikocheni Market, Stall 14',
                 ],
                 [
-                    'membership_number' => 'VATI-M-2026-000002',
+                    'membership_number' => 'KRISMO-M-2026-000002',
                     'first_name' => 'Neema',
                     'middle_name' => null,
                     'last_name' => 'Kassim',
@@ -113,7 +113,7 @@ class VatiDemoSeeder extends Seeder
                     'business_address' => 'Makumbusho Road',
                 ],
                 [
-                    'membership_number' => 'VATI-M-2026-000003',
+                    'membership_number' => 'KRISMO-M-2026-000003',
                     'first_name' => 'Rehema',
                     'middle_name' => null,
                     'last_name' => 'Msuya',
@@ -127,11 +127,11 @@ class VatiDemoSeeder extends Seeder
 
             $applicant = $members->first();
             $witnesses = $members->slice(1)->values();
-            $product = LoanProduct::where('code', 'VATI-WEEKLY')->firstOrFail();
+            $product = LoanProduct::where('code', 'KRISMO-WEEKLY')->firstOrFail();
             $term = LoanTerm::where('is_active', true)->latest('effective_from')->first();
 
             $application = LoanApplication::updateOrCreate(
-                ['application_number' => 'VATI-LAF-2026-000001'],
+                ['application_number' => 'KRISMO-LAF-2026-000001'],
                 [
                     'member_id' => $applicant->id,
                     'loan_product_id' => $product->id,
@@ -253,7 +253,7 @@ class VatiDemoSeeder extends Seeder
 
         MemberSecurityAccount::updateOrCreate(
             ['member_id' => $member->id],
-            ['balance' => $data['membership_number'] === 'VATI-M-2026-000001' ? 120000 : 0]
+            ['balance' => $data['membership_number'] === 'KRISMO-M-2026-000001' ? 120000 : 0]
         );
 
         return $member;
@@ -395,7 +395,7 @@ class VatiDemoSeeder extends Seeder
         $figures = app(LoanCalculatorService::class)->calculate($product, 1200000, 6);
         $paidAmount = 138462;
         $loan = Loan::updateOrCreate(
-            ['loan_number' => 'VATI-LN-2026-000001'],
+            ['loan_number' => 'KRISMO-LN-2026-000001'],
             [
                 'loan_application_id' => $application->id,
                 'member_id' => $member->id,
@@ -465,8 +465,8 @@ class VatiDemoSeeder extends Seeder
 
         $payment = Payment::create([
             'uuid' => (string) Str::uuid(),
-            'idempotency_key' => 'demo-payment-vati-000001',
-            'payment_number' => 'VATI-PAY-2026-000001',
+            'idempotency_key' => 'demo-payment-krismo-000001',
+            'payment_number' => 'KRISMO-PAY-2026-000001',
             'member_id' => $member->id,
             'loan_id' => $loan->id,
             'branch_id' => $branch->id,
@@ -490,7 +490,7 @@ class VatiDemoSeeder extends Seeder
         ]);
 
         SecurityTransaction::updateOrCreate(
-            ['transaction_number' => 'VATI-SEC-2026-000001'],
+            ['transaction_number' => 'KRISMO-SEC-2026-000001'],
             [
                 'member_security_account_id' => $member->securityAccount->id,
                 'loan_id' => $loan->id,

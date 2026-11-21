@@ -10,8 +10,8 @@
     place-items: center;
     padding: 24px;
     color: #fff;
-    background: radial-gradient(circle at 50% 42%, rgba(198, 154, 40, 0.2), transparent 28%),
-        linear-gradient(145deg, #002f19, #005c2d);
+    background: radial-gradient(circle at 50% 42%, rgba(147, 51, 44, 0.3), transparent 30%),
+        linear-gradient(145deg, #211412, #781f1a);
     opacity: 1;
     visibility: visible;
     transition: opacity 0.3s ease, visibility 0.3s ease;
@@ -50,10 +50,10 @@
     position: absolute;
     inset: 0;
     border: 2px solid rgba(255, 255, 255, 0.14);
-    border-top-color: #c69a28;
-    border-right-color: rgba(198, 154, 40, 0.55);
+    border-top-color: #d9a7a2;
+    border-right-color: rgba(217, 167, 162, 0.55);
     border-radius: 50%;
-    animation: vati-loader-spin 1s linear infinite;
+    animation: krismo-loader-spin 1s linear infinite;
 }
 
 .page-loader-copy strong,
@@ -62,7 +62,7 @@
 }
 
 .page-loader-copy strong {
-    color: #f1cf72;
+    color: #f2d9d6;
     font: 700 20px/1.2 Inter, ui-sans-serif, system-ui, sans-serif;
     letter-spacing: 0.22em;
     text-indent: 0.22em;
@@ -84,7 +84,7 @@
     height: 6px;
     border-radius: 50%;
     background: #fff;
-    animation: vati-loader-pulse 1.15s ease-in-out infinite;
+    animation: krismo-loader-pulse 1.15s ease-in-out infinite;
 }
 
 .page-loader-dots i:nth-child(2) {
@@ -95,11 +95,11 @@
     animation-delay: 0.3s;
 }
 
-@keyframes vati-loader-spin {
+@keyframes krismo-loader-spin {
     to { transform: rotate(360deg); }
 }
 
-@keyframes vati-loader-pulse {
+@keyframes krismo-loader-pulse {
     0%, 60%, 100% { opacity: 0.25; transform: translateY(0); }
     30% { opacity: 1; transform: translateY(-4px); }
 }

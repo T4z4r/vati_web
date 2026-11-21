@@ -1,6 +1,6 @@
-# VATI Microfinance Backend
+# Krismo Microfinance Backend
 
-Laravel 12 REST backend for VATI Microfinance Limited. MySQL is the production database; the automated test suite uses an isolated in-memory SQLite database.
+Laravel 12 REST backend for Krismo Microfinance Limited. MySQL is the production database; the automated test suite uses an isolated in-memory SQLite database.
 
 ## Implemented MVP
 
@@ -15,11 +15,11 @@ Laravel 12 REST backend for VATI Microfinance Limited. MySQL is the production d
 - Member security accounts and immutable security transactions
 - Loan settlement, digital passbook, dashboard/PAR metrics, branch isolation, pagination, and search
 - Schema support for guarantors, documents, family/assets/nominees, refinancing, group meetings/collections, payment provider callbacks, offline sync/device registration, cashbooks, and audit logs
-- Responsive Laravel Blade administration portal using the VATI green/gold visual system
+- Responsive Laravel Blade administration portal using the Krismo burgundy and charcoal visual system
 - Browser workflows for organization setup, staff accounts, groups, member/KYC registration, loan products, applications, witnesses, approvals, disbursement, repayments, reversals, security accounts, settlements, and portfolio reports
 - Loan-compliance workflows for versioned terms and consent snapshots, applicant and guarantor signatures/thumbprints/photos, verified document checklists, exact 100% nominee allocations, three-day cancellations, duplicate-passbook charges, fourteen-day default notices, and branch-manager loan clearances
 
-Payment-provider credentials and production-specific fee/interest rules are intentionally not hardcoded. Confirm the exact VATI rules before production use.
+Payment-provider credentials and production-specific fee/interest rules are intentionally not hardcoded. Confirm the exact Krismo rules before production use.
 
 ## Requirements
 
@@ -41,12 +41,12 @@ Create the database and update `.env`:
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=vati_microfinance
+DB_DATABASE=krismo_microfinance
 DB_USERNAME=root
 DB_PASSWORD=your_password
 ```
 
-Optionally set `VATI_ADMIN_EMAIL` and `VATI_ADMIN_PASSWORD` to create the first super administrator, then run:
+Optionally set `KRISMO_ADMIN_EMAIL` and `KRISMO_ADMIN_PASSWORD` to create the first super administrator, then run:
 
 ```bash
 php artisan migrate --seed

@@ -1,4 +1,4 @@
-# VATI Loan Processing Flow
+# Krismo Loan Processing Flow
 
 > Complete reference for mobile app implementation. Covers every status, API endpoint, business rule, and data model from application creation through settlement.
 
@@ -94,13 +94,13 @@
 
 | Entity | Pattern | Example |
 |---|---|---|
-| Member | `VATI-M-YYYY-NNNNNN` | `VATI-M-2026-000123` |
-| Group | `VATI-GRP-YYYY-NNNNNN` | `VATI-GRP-2026-000045` |
-| Loan Application | `VATI-LAF-YYYY-NNNNNN` | `VATI-LAF-2026-000078` |
-| Loan | `VATI-LN-YYYY-NNNNNN` | `VATI-LN-2026-000012` |
-| Payment | `VATI-PAY-YYYY-NNNNNN` | `VATI-PAY-2026-000345` |
-| Settlement | `VATI-STL-YYYY-NNNNNN` | `VATI-STL-2026-000003` |
-| Security Transaction | `VATI-SEC-YYYY-NNNNNN` | `VATI-SEC-2026-000067` |
+| Member | `KRISMO-M-YYYY-NNNNNN` | `KRISMO-M-2026-000123` |
+| Group | `KRISMO-GRP-YYYY-NNNNNN` | `KRISMO-GRP-2026-000045` |
+| Loan Application | `KRISMO-LAF-YYYY-NNNNNN` | `KRISMO-LAF-2026-000078` |
+| Loan | `KRISMO-LN-YYYY-NNNNNN` | `KRISMO-LN-2026-000012` |
+| Payment | `KRISMO-PAY-YYYY-NNNNNN` | `KRISMO-PAY-2026-000345` |
+| Settlement | `KRISMO-STL-YYYY-NNNNNN` | `KRISMO-STL-2026-000003` |
+| Security Transaction | `KRISMO-SEC-YYYY-NNNNNN` | `KRISMO-SEC-2026-000067` |
 
 ---
 
@@ -208,9 +208,9 @@ POST /api/v1/loan-applications
   "message": "Loan application created.",
   "data": {
     "id": 1,
-    "application_number": "VATI-LAF-2026-000078",
+    "application_number": "KRISMO-LAF-2026-000078",
     "status": "draft",
-    "member": { "id": 1, "membership_number": "VATI-M-2026-000123", "full_name": "Jane Smith" },
+    "member": { "id": 1, "membership_number": "KRISMO-M-2026-000123", "full_name": "Jane Smith" },
     "product": { "id": 1, "name": "Standard Group Loan" },
     "group": { "id": 5, "group_name": "Umoja Group" },
     "requested_amount": 500000,
@@ -541,7 +541,7 @@ POST /api/v1/loans/{id}/disburse
   },
   "loan": {
     "id": 1,
-    "loan_number": "VATI-LN-2026-000012",
+    "loan_number": "KRISMO-LN-2026-000012",
     "status": "active",
     "first_payment_date": "2026-08-25",
     "maturity_date": "2026-11-24"
@@ -614,7 +614,7 @@ if loan.total_balance <= 0.009 → loan.status = "settled"
   "message": "Payment posted successfully.",
   "data": {
     "id": 1,
-    "payment_number": "VATI-PAY-2026-000345",
+    "payment_number": "KRISMO-PAY-2026-000345",
     "amount": 50000,
     "payment_method": "cash",
     "paid_at": "2026-08-25T10:00:00Z",
@@ -631,7 +631,7 @@ if loan.total_balance <= 0.009 → loan.status = "settled"
   },
   "loan": {
     "id": 1,
-    "loan_number": "VATI-LN-2026-000012",
+    "loan_number": "KRISMO-LN-2026-000012",
     "status": "active",
     "principal_balance": 315000,
     "interest_balance": 135000,
@@ -1213,7 +1213,7 @@ status (default "upcoming")
 #### `payments`
 ```
 id, uuid (unique), idempotency_key (unique)
-payment_number (unique, VATI-PAY-YYYY-NNNNNN)
+payment_number (unique, KRISMO-PAY-YYYY-NNNNNN)
 member_id (FK), loan_id (FK), branch_id (FK)
 amount (decimal 18,2)
 payment_method (cash/mpesa/airtel_money/mixx/halopesa/bank_transfer)
@@ -1238,7 +1238,7 @@ principal_amount, interest_amount, penalty_amount (decimal 18,2, default 0)
 
 #### `loan_settlements`
 ```
-id, settlement_number (unique, VATI-STL-YYYY-NNNNNN)
+id, settlement_number (unique, KRISMO-STL-YYYY-NNNNNN)
 loan_id (unique FK), settlement_date (date)
 principal_outstanding, interest_outstanding, interest_waived (decimal 18,2)
 security_offset, cash_payment, security_refund, final_balance (decimal 18,2)

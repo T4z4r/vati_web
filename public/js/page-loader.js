@@ -21,7 +21,7 @@
         document.documentElement.classList.remove("page-is-loading");
     };
 
-    window.VatiPageLoader = { show, hide };
+    window.KrismoPageLoader = { show, hide };
 
     const finishInitialLoad = () => {
         hideTimer = window.setTimeout(hide, 180);

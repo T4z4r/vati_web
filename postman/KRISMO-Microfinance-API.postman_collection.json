@@ -1,8 +1,8 @@
 {
     "info": {
         "_postman_id": "e76df713-1cda-4a85-a77d-f0c4a9a49f54",
-        "name": "VATI Microfinance API",
-        "description": "Complete Postman collection for the VATI Microfinance Laravel API.\n\nQuick start:\n1. Set `base_url`, `admin_email`, and `admin_password` in collection variables.\n2. Run **Authentication / Login**. The Bearer token is saved automatically.\n3. Run requests in folder order to create organization, member, product, application, loan, and payment data.\n4. Requests prefixed with `[Destructive]` should normally be run manually and last.\n\nLatest notes: dashboard `total_issued_amount` and management `total_disbursements` use the issued disbursement amount for completed disbursements. Member asset input uses `asset_matrix` (fixed/custom asset name, category, quantity, estimated value, and description) and is normalized to the canonical `assets` response; the legacy `assets` array remains supported. Validation errors use HTTP 422; unauthenticated requests use HTTP 401. Group deletion uses `DELETE /api/v1/groups/{group}`: 403 without the `delete-groups` permission or for a loan officer outside their assigned groups, 409/422 with a `message` when members, loans, applications, meetings, collections, visits, or witnesses still reference the group, and 204 on success. Member security pay-off uses `POST /api/v1/members/{member}/security-payoff`: the balance settles the member's eligible active or overdue loans oldest first (interest before principal) and the remainder is refunded, which requires a `payout_method`; it returns 403 without `manage-security` and 422 with a `message` when there is nothing to pay off. `GET /api/v1/payments` lists repayments with filters (search, status, payment method, member, loan, group, product, branch, collector, date range, amount range, sort, pagination) and returns a `summary` block with the filtered totals.",
+        "name": "Krismo Microfinance API",
+        "description": "Complete Postman collection for the Krismo Microfinance Laravel API.\n\nQuick start:\n1. Set `base_url`, `admin_email`, and `admin_password` in collection variables.\n2. Run **Authentication / Login**. The Bearer token is saved automatically.\n3. Run requests in folder order to create organization, member, product, application, loan, and payment data.\n4. Requests prefixed with `[Destructive]` should normally be run manually and last.\n\nLatest notes: dashboard `total_issued_amount` and management `total_disbursements` use the issued disbursement amount for completed disbursements. Member asset input uses `asset_matrix` (fixed/custom asset name, category, quantity, estimated value, and description) and is normalized to the canonical `assets` response; the legacy `assets` array remains supported. Validation errors use HTTP 422; unauthenticated requests use HTTP 401. Group deletion uses `DELETE /api/v1/groups/{group}`: 403 without the `delete-groups` permission or for a loan officer outside their assigned groups, 409/422 with a `message` when members, loans, applications, meetings, collections, visits, or witnesses still reference the group, and 204 on success. Member security pay-off uses `POST /api/v1/members/{member}/security-payoff`: the balance settles the member's eligible active or overdue loans oldest first (interest before principal) and the remainder is refunded, which requires a `payout_method`; it returns 403 without `manage-security` and 422 with a `message` when there is nothing to pay off. `GET /api/v1/payments` lists repayments with filters (search, status, payment method, member, loan, group, product, branch, collector, date range, amount range, sort, pagination) and returns a `summary` block with the filtered totals.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "auth": {
@@ -651,7 +651,7 @@
                             }
                         ],
                         "url": "{{base_url}}/api/v1/onboarding/members",
-                        "description": "Atomically registers a member, generates the VATI membership number, creates KYC when supplied, and saves optional nominees and family assets. All registration details are optional; an unassigned member can be completed later. If `branch_id` and `group_id` are supplied, the group must be active and belong to the branch. Use `asset_matrix` for the family-asset matrix; each row has `name`, `category`, `quantity`, `estimated_value`, and optional `description`. The legacy `assets` array is also accepted. If `nominees` is supplied, allocations must total exactly 100%. Requires the `create-members` permission. Returns HTTP 201; validation failures return HTTP 422.",
+                        "description": "Atomically registers a member, generates the Krismo membership number, creates KYC when supplied, and saves optional nominees and family assets. All registration details are optional; an unassigned member can be completed later. If `branch_id` and `group_id` are supplied, the group must be active and belong to the branch. Use `asset_matrix` for the family-asset matrix; each row has `name`, `category`, `quantity`, `estimated_value`, and optional `description`. The legacy `assets` array is also accepted. If `nominees` is supplied, allocations must total exactly 100%. Requires the `create-members` permission. Returns HTTP 201; validation failures return HTTP 422.",
                         "body": {
                             "mode": "raw",
                             "raw": "{\n  \"branch_id\": {{branch_id}},\n  \"group_id\": {{group_id}},\n  \"first_name\": \"Asha\",\n  \"middle_name\": \"Juma\",\n  \"last_name\": \"Musa\",\n  \"guardian_name\": \"Musa Juma\",\n  \"phone\": \"2557{{$randomInt}}\",\n  \"alternate_phone\": \"255713000001\",\n  \"national_id\": \"19900101-12345-00001-00\",\n  \"voter_id\": \"VOTER-10001\",\n  \"date_of_birth\": \"1990-01-01\",\n  \"gender\": \"Female\",\n  \"marital_status\": \"Married\",\n  \"occupation\": \"Trader\",\n  \"nationality\": \"Tanzanian\",\n  \"physical_address\": \"Ubungo, Dar es Salaam\",\n  \"region\": \"Dar es Salaam\",\n  \"district\": \"Ubungo\",\n  \"ward\": \"Ubungo\",\n  \"street\": \"Market Street\",\n  \"admission_date\": \"2026-08-11\",\n  \"passbook_issue_date\": \"2026-08-11\",\n  \"kyc\": {\n    \"mpesa_phone\": \"255713000001\",\n    \"bank_account_number\": \"0123456789\",\n    \"bank_account_name\": \"Asha Juma Musa\",\n    \"bank_name\": \"Example Bank\",\n    \"house_number\": \"UBG-101\",\n    \"police_station\": \"Ubungo Police Station\",\n    \"business_name\": \"Asha Produce\",\n    \"business_type\": \"Food trading\",\n    \"business_address\": \"Ubungo Market, Stall 12\",\n    \"household_monthly_income\": 800000,\n    \"household_monthly_expenses\": 300000,\n    \"number_of_dependants\": 2,\n    \"head_of_household\": \"Asha Juma Musa\",\n    \"house_ownership_status\": \"Tenant\",\n    \"house_roof_type\": \"Metal sheet\",\n    \"house_fence_type\": \"Concrete\"\n  },\n  \"nominees\": [\n    {\n      \"name\": \"Neema Musa\",\n      \"relationship\": \"Child\",\n      \"percentage\": 60\n    },\n    {\n      \"name\": \"Juma Musa\",\n      \"relationship\": \"Spouse\",\n      \"percentage\": 40\n    }\n  ],\n  \"asset_matrix\": [\n    {\n      \"name\": \"Runinga\",\n      \"category\": \"Equipment\",\n      \"quantity\": 1,\n      \"estimated_value\": 350000,\n      \"description\": \"Working condition\"\n    },\n    {\n      \"name\": \"Ng'ombe\",\n      \"category\": \"Livestock\",\n      \"quantity\": 2,\n      \"estimated_value\": 1200000\n    },\n    {\n      \"name\": \"Television\",\n      \"category\": \"Household\",\n      \"quantity\": 1,\n      \"estimated_value\": 450000,\n      \"description\": \"Custom asset under Nyinginezo\"\n    }\n  ]\n}",
@@ -915,7 +915,7 @@
                         "url": "{{base_url}}/api/v1/branches",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"area_id\": \"{{area_id}}\",\n  \"branch_name\": \"Kinondoni Branch\",\n  \"phone\": \"+255712345678\",\n  \"email\": \"kinondoni@vati.co.tz\",\n  \"address\": \"Kinondoni, Dar es Salaam\",\n  \"status\": true\n}",
+                            "raw": "{\n  \"area_id\": \"{{area_id}}\",\n  \"branch_name\": \"Kinondoni Branch\",\n  \"phone\": \"+255712345678\",\n  \"email\": \"kinondoni@krismo.co.tz\",\n  \"address\": \"Kinondoni, Dar es Salaam\",\n  \"status\": true\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -960,7 +960,7 @@
                         "url": "{{base_url}}/api/v1/branches/{{branch_id}}",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"area_id\": \"{{area_id}}\",\n  \"branch_name\": \"Kinondoni Branch\",\n  \"phone\": \"+255712345678\",\n  \"email\": \"kinondoni@vati.co.tz\",\n  \"address\": \"Kinondoni, Dar es Salaam\",\n  \"status\": true\n}",
+                            "raw": "{\n  \"area_id\": \"{{area_id}}\",\n  \"branch_name\": \"Kinondoni Branch\",\n  \"phone\": \"+255712345678\",\n  \"email\": \"kinondoni@krismo.co.tz\",\n  \"address\": \"Kinondoni, Dar es Salaam\",\n  \"status\": true\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -1007,7 +1007,7 @@
                         "url": "{{base_url}}/api/v1/users",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"name\": \"Postman Loan Officer\",\n  \"email\": \"loan.officer@vati.test\",\n  \"password\": \"Password123!\",\n  \"branch_id\": \"{{branch_id}}\",\n  \"status\": true,\n  \"roles\": [\n    \"loan_officer\"\n  ]\n}",
+                            "raw": "{\n  \"name\": \"Postman Loan Officer\",\n  \"email\": \"loan.officer@krismo.test\",\n  \"password\": \"Password123!\",\n  \"branch_id\": \"{{branch_id}}\",\n  \"status\": true,\n  \"roles\": [\n    \"loan_officer\"\n  ]\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -1122,7 +1122,7 @@
                         "url": "{{base_url}}/api/v1/users/{{user_id}}",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"name\": \"Postman Loan Officer\",\n  \"email\": \"loan.officer@vati.test\",\n  \"branch_id\": \"{{branch_id}}\",\n  \"status\": true,\n  \"roles\": [\n    \"loan_officer\"\n  ]\n}",
+                            "raw": "{\n  \"name\": \"Postman Loan Officer\",\n  \"email\": \"loan.officer@krismo.test\",\n  \"branch_id\": \"{{branch_id}}\",\n  \"status\": true,\n  \"roles\": [\n    \"loan_officer\"\n  ]\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -2739,7 +2739,7 @@
                         "description": "Updates string-based system settings. Send only keys you want to change.",
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n  \"settings\": {\n    \"company.name\": \"VATI Microfinance Limited\",\n    \"notifications.sms_enabled\": \"1\"\n  }\n}",
+                            "raw": "{\n  \"settings\": {\n    \"company.name\": \"Krismo Microfinance Limited\",\n    \"notifications.sms_enabled\": \"1\"\n  }\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"

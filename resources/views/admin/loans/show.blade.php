@@ -316,7 +316,7 @@
             </div>
             @if ($loan->clearance?->status === 'authorized')
                 <div class="card-body">
-                    <p>{{ __('This member has no debts or dues left with VATI, and VATI has no loan dues outstanding to the member.') }}
+                    <p>{{ __('This member has no debts or dues left with Krismo, and Krismo has no loan dues outstanding to the member.') }}
                     </p>
                     <p class="muted">{{ __('Authorized') }}
                         {{ $loan->clearance->authorized_at?->format('d M Y H:i') }}</p>

@@ -20,6 +20,6 @@ class MemberExportController extends ApiController
 
         return Pdf::loadView('pdf.member-passbook', compact('member'))
             ->setPaper('a4')
-            ->download('VATI-member-'.$member->membership_number.'.pdf');
+            ->download('KRISMO-member-'.$member->membership_number.'.pdf');
     }
 }

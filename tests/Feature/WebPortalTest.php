@@ -285,7 +285,7 @@ class WebPortalTest extends TestCase
         $this->get(route('admin.members.export', $member))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf')
-            ->assertDownload('VATI-member-'.$member->membership_number.'.pdf');
+            ->assertDownload('KRISMO-member-'.$member->membership_number.'.pdf');
         $this->get(route('admin.members.edit', $member))->assertOk()->assertSee('Current member photograph')->assertSee('Nominees / Wateule')->assertSee('Applicant Family Members')->assertSee('Taarifa ya Rasimali za Familia')->assertSee('Runinga')->assertSee('Jokofu')->assertSee('Idadi (Number)')->assertSee('Thamani (Value/Price)')->assertSee('asset_matrix[0][quantity]', false)->assertSee('Baraka Musa')->assertSee('Television');
         $this->put(route('admin.members.update', $member), [
             'branch_id' => $this->branch->id,
@@ -368,7 +368,7 @@ class WebPortalTest extends TestCase
         $this->get(route('admin.loan-applications.export', $application))
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf')
-            ->assertDownload('VATI-loan-application-'.$application->application_number.'.pdf');
+            ->assertDownload('KRISMO-loan-application-'.$application->application_number.'.pdf');
         $updated = $this->applicationPayload($member);
         $updated['requested_amount'] = 1200000;
         $updated['utilizations'] = [['purpose' => 'Working capital', 'allocation_amount' => 1200000, 'current_asset_value' => 0]];
@@ -518,7 +518,7 @@ class WebPortalTest extends TestCase
     private function loanWithPayment(Branch $branch, MemberGroup $group, string $suffix, string $status, float $interest, float $penalty): Payment
     {
         $member = Member::create([
-            'membership_number' => 'VATI-M-'.$suffix,
+            'membership_number' => 'KRISMO-M-'.$suffix,
             'branch_id' => $branch->id,
             'group_id' => $group->id,
             'first_name' => 'Interest',
@@ -527,7 +527,7 @@ class WebPortalTest extends TestCase
             'created_by' => $this->admin->id,
         ]);
         $application = LoanApplication::create([
-            'application_number' => 'VATI-A-'.$suffix,
+            'application_number' => 'KRISMO-A-'.$suffix,
             'member_id' => $member->id,
             'loan_product_id' => $this->product->id,
             'group_id' => $group->id,
@@ -538,7 +538,7 @@ class WebPortalTest extends TestCase
             'created_by' => $this->admin->id,
         ]);
         $loan = Loan::create([
-            'loan_number' => 'VATI-L-'.$suffix,
+            'loan_number' => 'KRISMO-L-'.$suffix,
             'loan_application_id' => $application->id,
             'member_id' => $member->id,
             'group_id' => $group->id,
@@ -555,7 +555,7 @@ class WebPortalTest extends TestCase
             'status' => 'active',
         ]);
         $payment = Payment::create([
-            'payment_number' => 'VATI-PAY-'.$suffix,
+            'payment_number' => 'KRISMO-PAY-'.$suffix,
             'member_id' => $member->id,
             'loan_id' => $loan->id,
             'branch_id' => $branch->id,
@@ -577,7 +577,7 @@ class WebPortalTest extends TestCase
     private function member(string $name, string $phone): Member
     {
         [$first,$last] = array_pad(explode(' ', $name, 2), 2, 'Member');
-        $member = Member::create(['membership_number' => 'VATI-M-'.now()->year.'-'.str_pad((string) (Member::count() + 1), 6, '0', STR_PAD_LEFT), 'branch_id' => $this->branch->id, 'group_id' => $this->group->id, 'first_name' => $first, 'last_name' => $last, 'phone' => $phone, 'created_by' => $this->admin->id]);
+        $member = Member::create(['membership_number' => 'KRISMO-M-'.now()->year.'-'.str_pad((string) (Member::count() + 1), 6, '0', STR_PAD_LEFT), 'branch_id' => $this->branch->id, 'group_id' => $this->group->id, 'first_name' => $first, 'last_name' => $last, 'phone' => $phone, 'created_by' => $this->admin->id]);
         GroupMembership::create(['member_id' => $member->id, 'group_id' => $this->group->id, 'joined_at' => today(), 'status' => 'active']);
 
         return $member;

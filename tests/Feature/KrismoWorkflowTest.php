@@ -25,7 +25,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
-class VatiWorkflowTest extends TestCase
+class KrismoWorkflowTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -91,7 +91,7 @@ class VatiWorkflowTest extends TestCase
                 'mpesa_phone' => '255712000001',
                 'bank_account_number' => '00123456789',
                 'bank_account_name' => 'Asha Juma Musa',
-                'bank_name' => 'VATI Test Bank',
+                'bank_name' => 'Krismo Test Bank',
                 'house_number' => 'KJ-42',
                 'police_station' => 'Kijitonyama',
                 'business_name' => 'Asha Produce',
@@ -120,7 +120,7 @@ class VatiWorkflowTest extends TestCase
         $response = $this->postJson('/api/v1/members', $payload)
             ->assertCreated()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('data.membership_number', 'VATI-M-'.now()->year.'-000001')
+            ->assertJsonPath('data.membership_number', 'KRISMO-M-'.now()->year.'-000001')
             ->assertJsonPath('data.guardian_name', 'Juma Musa')
             ->assertJsonPath('data.kyc.house_number', 'KJ-42')
             ->assertJsonPath('data.nominees.1.percentage', '40.00')
@@ -167,7 +167,7 @@ class VatiWorkflowTest extends TestCase
     {
         $member = $this->member();
         $application = LoanApplication::create([
-            'application_number' => 'VATI-LAF-'.now()->year.'-000001',
+            'application_number' => 'KRISMO-LAF-'.now()->year.'-000001',
             'member_id' => $member->id,
             'loan_product_id' => $this->product->id,
             'group_id' => $this->group->id,
@@ -402,7 +402,7 @@ class VatiWorkflowTest extends TestCase
         $group ??= $this->group;
 
         $member = Member::create([
-            'membership_number' => 'VATI-M-'.now()->year.'-'.str_pad((string) (Member::count() + 1), 6, '0', STR_PAD_LEFT),
+            'membership_number' => 'KRISMO-M-'.now()->year.'-'.str_pad((string) (Member::count() + 1), 6, '0', STR_PAD_LEFT),
             'branch_id' => $branch->id,
             'group_id' => $group->id,
             'first_name' => 'Asha',
@@ -418,7 +418,7 @@ class VatiWorkflowTest extends TestCase
     private function application(Member $member): LoanApplication
     {
         $application = LoanApplication::create([
-            'application_number' => 'VATI-LAF-'.now()->year.'-'.str_pad((string) (LoanApplication::count() + 1), 6, '0', STR_PAD_LEFT),
+            'application_number' => 'KRISMO-LAF-'.now()->year.'-'.str_pad((string) (LoanApplication::count() + 1), 6, '0', STR_PAD_LEFT),
             'member_id' => $member->id,
             'loan_product_id' => $this->product->id,
             'group_id' => $member->group_id,

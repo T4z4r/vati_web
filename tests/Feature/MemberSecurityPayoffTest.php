@@ -66,7 +66,7 @@ class MemberSecurityPayoffTest extends TestCase
     {
         $account = MemberSecurityAccount::updateOrCreate(['member_id' => $this->member->id], ['balance' => $balance]);
         $account->transactions()->create([
-            'transaction_number' => 'VATI-SEC-'.$this->member->id.'-'.(++self::$securitySequence), 'transaction_type' => 'deposit', 'amount' => $balance,
+            'transaction_number' => 'KRISMO-SEC-'.$this->member->id.'-'.(++self::$securitySequence), 'transaction_type' => 'deposit', 'amount' => $balance,
             'balance_before' => 0, 'balance_after' => $balance, 'created_by' => $this->admin->id, 'transaction_date' => now(),
         ]);
 

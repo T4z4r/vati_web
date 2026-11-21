@@ -10,7 +10,7 @@ class LoanCalculatorService
     public function installmentCount(LoanProduct $product, int $durationMonths): int
     {
         if ($product->repayment_frequency === 'weekly') {
-            $customWeeks = config('vati.installment_weeks', []);
+            $customWeeks = config('krismo.installment_weeks', []);
             if (isset($customWeeks[$durationMonths])) {
                 return max(1, $customWeeks[$durationMonths]);
             }
@@ -25,7 +25,7 @@ class LoanCalculatorService
      */
     public function interestTier(int $durationMonths): ?float
     {
-        $tiers = config('vati.interest_tiers', []);
+        $tiers = config('krismo.interest_tiers', []);
 
         return isset($tiers[$durationMonths]) ? (float) $tiers[$durationMonths] : null;
     }

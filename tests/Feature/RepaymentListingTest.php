@@ -228,7 +228,7 @@ class RepaymentListingTest extends TestCase
 
         $response = $this->actingAs($this->admin)->get(route('admin.repayments.export.list', ['format' => 'pdf']))->assertOk();
 
-        $this->assertStringContainsString('VATI-repayments-'.now()->format('Ymd-His'), (string) $response->headers->get('content-disposition'));
+        $this->assertStringContainsString('KRISMO-repayments-'.now()->format('Ymd-His'), (string) $response->headers->get('content-disposition'));
     }
 
     private function loan(string $number, ?Branch $branch = null): Loan

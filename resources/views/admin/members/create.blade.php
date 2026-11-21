@@ -101,7 +101,7 @@
     <div class="page-head">
         <div>
             <p class="eyebrow">{{ $editing ? $member->membership_number : 'NEW MEMBER' }}</p>
-            <h1>{{ $editing ? 'Edit member profile' : 'Register a VATI member' }}</h1>
+            <h1>{{ $editing ? 'Edit member profile' : 'Register a Krismo member' }}</h1>
             <p>Kitabu cha Marejesho ya Mteja (Member's Passbook) - All information as per official passbook. Registration details are optional and can be completed later.</p>
         </div>
         <a class="btn btn-secondary"
@@ -290,14 +290,14 @@
                         value="{{ old('kyc.current_region', $member->kyc?->current_region) }}"></label>
             </div>
 
-            <h3 class="section-title" style="margin-top:20px">VATI Family / Group Relationship</h3>
+            <h3 class="section-title" style="margin-top:20px">Krismo Family / Group Relationship</h3>
             <div class="form-grid">
-                <label>Family member in VATI?<select name="has_vati_family_member">
+                <label>Family member in Krismo?<select name="has_vati_family_member">
                         @foreach ([0 => 'No', 1 => 'Yes'] as $value => $label)
                             <option value="{{ $value }}" @selected((string) old('has_vati_family_member', (int) $member->has_vati_family_member) === (string) $value)>{{ $label }}</option>
                         @endforeach
                     </select></label>
-                <label>VATI family member name<input name="vati_family_member_name"
+                <label>Krismo family member name<input name="vati_family_member_name"
                         value="{{ old('vati_family_member_name', $member->vati_family_member_name) }}"></label>
                 <label>Family member in this group?<select name="family_member_is_group_member">
                         @foreach ([0 => 'No', 1 => 'Yes'] as $value => $label)

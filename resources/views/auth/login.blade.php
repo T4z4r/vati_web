@@ -4,28 +4,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#062e1d">
+    <meta name="theme-color" content="#211412">
     <meta name="color-scheme" content="light">
-    <title>Sign in | VATI Microfinance</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/vati_app_icon.png') }}">
+    <title>Sign in | Krismo</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/krismo-mark.svg') }}">
     <link rel="stylesheet" href="{{ asset('css/phosphor.css') }}">
     <link rel="stylesheet" href="{{ asset('css/form-loading.css') }}">
     <style>
         :root {
-            --forest-950: #052418;
-            --forest-900: #073522;
-            --forest-800: #0a4b2e;
-            --forest-700: #0b6139;
-            --forest-100: #dff2e7;
-            --gold: #d6aa3e;
-            --gold-soft: #f7edcf;
-            --ink: #17251d;
-            --muted: #68766d;
-            --line: #dce5df;
+            --forest-950: #211412;
+            --forest-900: #2d1917;
+            --forest-800: #531e19;
+            --forest-700: #781f1a;
+            --forest-100: #f3e8e7;
+            --gold: #93332c;
+            --gold-soft: #f7edec;
+            --ink: #201918;
+            --muted: #6f6664;
+            --line: #e3dcda;
             --surface: #ffffff;
             --danger: #b42318;
             --danger-soft: #fff0ee;
-            --shadow: 0 28px 80px rgba(6, 46, 29, .16);
+            --shadow: 0 28px 80px rgba(33, 20, 18, .16);
         }
 
         *,
@@ -42,7 +42,7 @@
         body {
             margin: 0;
             color: var(--ink);
-            background: #edf3ef;
+            background: #f4f3f2;
             font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             -webkit-font-smoothing: antialiased;
         }
@@ -120,7 +120,7 @@
             place-items: center;
             border-radius: 14px;
             color: var(--forest-950);
-            background: linear-gradient(145deg, #f1d47b, var(--gold));
+            background: linear-gradient(145deg, #a4433b, var(--gold));
             box-shadow: 0 12px 32px rgba(0, 0, 0, .2), inset 0 1px rgba(255, 255, 255, .5);
             font-family: Georgia, serif;
             font-size: 26px;
@@ -146,7 +146,7 @@
 
         .brand-copy small {
             margin-top: 3px;
-            color: #b8d0c1;
+            color: #dec5c2;
             font-size: 10px;
             letter-spacing: .055em;
         }
@@ -162,7 +162,7 @@
             align-items: center;
             gap: 10px;
             margin-bottom: 24px;
-            color: #edca68;
+            color: #e7bdb8;
             font-size: 10px;
             font-weight: 800;
             letter-spacing: .19em;
@@ -186,13 +186,13 @@
         }
 
         .story-content h1 span {
-            color: #edca68;
+            color: #e7bdb8;
         }
 
         .story-lead {
             max-width: 555px;
             margin: 26px 0 34px;
-            color: #c6dacf;
+            color: #eadbd9;
             font-size: 14px;
             line-height: 1.75;
         }
@@ -221,7 +221,7 @@
             margin-bottom: 22px;
             border: 1px solid rgba(237, 202, 104, .4);
             border-radius: 9px;
-            color: #edca68;
+            color: #e7bdb8;
             font-size: 9px;
             font-weight: 800;
         }
@@ -237,7 +237,7 @@
 
         .journey-item small {
             margin-top: 7px;
-            color: #a9c4b4;
+            color: #d0b8b5;
             font-size: 10px;
             line-height: 1.5;
         }
@@ -246,7 +246,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            color: #9fbbaa;
+            color: #c8aeaa;
             font-size: 10px;
         }
 
@@ -779,16 +779,16 @@
 
 <body>
     <main class="login-page">
-        <section class="story-panel" aria-label="VATI operations portal overview">
+        <section class="story-panel" aria-label="Krismo operations portal overview">
             <div class="lang-switch" role="group" aria-label="Language">
                 <a href="{{ route('locale.switch', 'sw') }}"
                     class="{{ app()->getLocale() === 'sw' ? 'active' : '' }}">SW</a>
                 <a href="{{ route('locale.switch', 'en') }}"
                     class="{{ app()->getLocale() === 'en' ? 'active' : '' }}">EN</a>
             </div>
-            <a class="brand" href="{{ route('home') }}" aria-label="VATI Microfinance home">
-                <img class="brand-mark" src="{{ asset('images/vati_app_icon_foreground.png') }}" alt="VATI logo">
-                <span class="brand-copy"><strong>VATI</strong><small>Microfinance Limited</small></span>
+            <a class="brand" href="{{ route('home') }}" aria-label="Krismo home">
+                <img class="brand-mark" src="{{ asset('images/krismo-mark.svg') }}" alt="Krismo logo">
+                <span class="brand-copy"><strong>Krismo</strong><small>Microfinance</small></span>
             </a>
 
             <div class="story-content">
@@ -831,8 +831,8 @@
                 <a href="{{ route('locale.switch', 'en') }}"
                     class="{{ app()->getLocale() === 'en' ? 'active' : '' }}">EN</a>
             </div>
-            <a class="mobile-brand" href="{{ route('home') }}" aria-label="VATI Microfinance home">
-                <img class="brand-mark" src="{{ asset('images/vati_app_icon.png') }}" alt="VATI logo"><span>VATI</span>
+            <a class="mobile-brand" href="{{ route('home') }}" aria-label="Krismo home">
+                <img class="brand-mark" src="{{ asset('images/krismo-mark.svg') }}" alt="Krismo logo"><span>Krismo</span>
             </a>
 
             <form class="login-card" method="POST" action="{{ route('login.store') }}" id="login-form" data-no-loading
@@ -843,7 +843,7 @@
                 <header class="form-heading">
                     <p class="eyebrow">{{ __('AUTHORIZED STAFF ACCESS') }}</p>
                     <h2>{{ __('Welcome back') }}</h2>
-                    <p>{{ __('Sign in with your VATI staff credentials to continue.') }}</p>
+                    <p>{{ __('Sign in with your Krismo staff credentials to continue.') }}</p>
                 </header>
 
                 @if ($errors->any())
@@ -860,7 +860,7 @@
                     <div class="control">
                         <span class="ph ph-envelope-simple control-icon" aria-hidden="true"></span>
                         <input id="email" type="email" name="email" value="{{ old('email') }}"
-                            placeholder="name@vati.co.tz" autocomplete="username" inputmode="email" required autofocus>
+                            placeholder="name@krismo.co.tz" autocomplete="username" inputmode="email" required autofocus>
                     </div>
                     <small class="field-help">
                         @error('email')
@@ -904,10 +904,10 @@
                     <span><strong>{{ __('Protected staff access') }}</strong><small>{{ __('Your session and account activity are secured and recorded.') }}</small></span>
                 </div>
 
-                <p class="support">{{ __('Need access restored? Contact your VATI system administrator.') }}</p>
+                <p class="support">{{ __('Need access restored? Contact your Krismo system administrator.') }}</p>
             </form>
 
-            <footer class="legal">&copy; {{ now()->year }} VATI Microfinance Limited.
+            <footer class="legal">&copy; {{ now()->year }} Krismo Microfinance Limited.
                 {{ __('Authorized personnel only.') }}</footer>
         </section>
     </main>

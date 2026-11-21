@@ -265,10 +265,10 @@ class RepaymentController extends Controller
             ])->values()->all();
 
         return $exporter->export(
-            'VATI Repayments List',
+            'Krismo Repayments List',
             ['Receipt', 'Date', 'Member', 'Membership No', 'Loan No', 'Method', 'Principal', 'Interest', 'Penalty', 'Amount', 'Collected By', 'Status'],
             $rows,
-            'VATI-repayments-'.now()->format('Ymd-His'),
+            'KRISMO-repayments-'.now()->format('Ymd-His'),
             $format
         );
     }

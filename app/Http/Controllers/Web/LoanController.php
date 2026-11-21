@@ -138,10 +138,10 @@ class LoanController extends Controller
         ])->values()->all();
 
         return $exporter->export(
-            'VATI Loans List',
+            'Krismo Loans List',
             ['Loan No', 'Product', 'Member', 'Group', 'Principal', 'Outstanding', 'Installment', 'Maturity', 'Status'],
             $rows,
-            'VATI-loans-'.now()->format('Ymd-His'),
+            'KRISMO-loans-'.now()->format('Ymd-His'),
             $format
         );
     }

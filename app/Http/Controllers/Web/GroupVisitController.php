@@ -51,10 +51,10 @@ class GroupVisitController extends Controller
         ])->values()->all();
 
         return $exporter->export(
-            'VATI Group Visits List',
+            'Krismo Group Visits List',
             ['Visit Date', 'Group', 'Officer', 'Purpose', 'Location'],
             $rows,
-            'VATI-group-visits-'.now()->format('Ymd-His'),
+            'KRISMO-group-visits-'.now()->format('Ymd-His'),
             $format
         );
     }

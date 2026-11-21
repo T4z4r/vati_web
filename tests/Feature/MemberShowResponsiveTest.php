@@ -74,7 +74,7 @@ class MemberShowResponsiveTest extends TestCase
 
     public function test_the_stylesheet_keeps_the_responsive_rules_the_profile_depends_on(): void
     {
-        $css = (string) file_get_contents(public_path('css/vati.css'));
+        $css = (string) file_get_contents(public_path('css/krismo.css'));
 
         // Hero must be able to stack instead of pinning a 132px photo beside the text.
         $this->assertStringContainsString('.member-hero {', $css);

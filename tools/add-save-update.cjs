@@ -1,5 +1,5 @@
 const fs = require('fs');
-const FILE = 'postman/VATI-Microfinance-API.postman_collection.json';
+const FILE = 'postman/KRISMO-Microfinance-API.postman_collection.json';
 const j = JSON.parse(fs.readFileSync(FILE, 'utf8'));
 const B = '{{base_url}}/api/v1';
 const appId = '{{loan_application_id}}';

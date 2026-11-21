@@ -5,12 +5,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') · VATI</title>
-    <link rel="icon" type="image/png" href="{{ asset('images/vati_app_icon.png') }}">
+    <title>@yield('title', 'Dashboard') · {{ config('app.name') }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/krismo-mark.svg') }}">
     <link rel="stylesheet" href="{{ asset('css/phosphor.css') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/vati.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/krismo.css') }}">
     <link rel="stylesheet" href="{{ asset('css/form-loading.css') }}">
     <script src="{{ asset('js/form-loading.js') }}" defer></script>
 </head>
@@ -18,8 +18,8 @@
 <body class="admin-shell" data-loading-text="{{ __('Loading...') }}">
     <aside class="sidebar" id="sidebar" aria-label="Sidebar">
         <a class="brand light" href="{{ route('admin.dashboard') }}"><img class="brand-mark"
-                src="{{ asset('images/vati_app_icon_foreground.png') }}"
-                alt="VATI logo"><span><strong>VATI</strong><small>Microfinance Limited</small></span></a>
+                src="{{ asset('images/krismo-mark.svg') }}"
+                alt="Krismo logo"><span><strong>Krismo</strong><small>Microfinance</small></span></a>
         <nav>
             <p class="nav-label">{{ __('Overview') }}</p>
             <a class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}"
@@ -116,7 +116,7 @@
             <button class="menu-btn" id="sidebarToggle" type="button" aria-label="{{ __('Toggle sidebar') }}"
                 aria-expanded="true" title="{{ __('Collapse sidebar') }}"><span class="ph ph-list"
                     aria-hidden="true"></span></button>
-            <div class="crumb"><small>{{ __('VATI OPERATIONS') }}</small><strong>@yield('title', __('Dashboard'))</strong></div>
+            <div class="crumb"><small>{{ strtoupper(config('app.name')) }} OPERATIONS</small><strong>@yield('title', __('Dashboard'))</strong></div>
             <div class="top-actions">
                 <a class="icon-btn" href="{{ request()->fullUrl() }}" title="{{ __('Refresh') }}"
                     aria-label="{{ __('Refresh page') }}"><span class="ph ph-arrow-clockwise"
@@ -204,7 +204,7 @@
                 denyButtonText: forceText,
                 confirmButtonText: forceText ? (el.dataset.trashText || @json(__('Move to trash'))) : @json(__('Yes, continue')),
                 cancelButtonText: @json(__('Cancel')),
-                confirmButtonColor: danger ? '#c62828' : '#005c2d',
+                confirmButtonColor: danger ? '#c62828' : '#781f1a',
                 denyButtonColor: '#b71c1c',
                 cancelButtonColor: '#68736b',
                 reverseButtons: true,

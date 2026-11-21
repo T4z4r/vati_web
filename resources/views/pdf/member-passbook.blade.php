@@ -11,7 +11,7 @@
         th, td { border: .7px solid #555; padding: 4px; vertical-align: top; }
         th { background: #ededed; font-weight: 700; text-align: left; }
         .no-border td { border: 0; }
-        .header-logo { width: 300px; height: auto; }
+        .brand-name { color: #781f1a; font-size: 28px; font-weight: 700; letter-spacing: .02em; }
         .company-address { margin-top: 3px; font-size: 9px; text-align: center; }
         .title { margin: 8px 0; padding: 5px; color: #fff; background: #111; font-size: 12px; font-weight: 700; text-align: center; }
         .section { margin: 7px 0 3px; padding: 4px; color: #fff; background: #111; font-size: 9px; font-weight: 700; text-align: center; text-transform: uppercase; }
@@ -38,7 +38,6 @@
     $money = fn ($value) => number_format((float) ($value ?? 0), 2);
     $date = fn ($value) => filled($value) ? \Carbon\Carbon::parse($value)->format('d/m/Y') : $blank;
     $fullName = trim(collect([$member->first_name, $member->middle_name, $member->last_name])->filter()->implode(' '));
-    $logo = base64_encode(file_get_contents(public_path('images/vati_wordmark.png')));
     $photoPath = filled($member->photo_path) ? storage_path('app/public/'.$member->photo_path) : null;
     $photo = $photoPath && is_file($photoPath) ? base64_encode(file_get_contents($photoPath)) : null;
     $photoMime = $photoPath && is_file($photoPath) ? mime_content_type($photoPath) : null;
@@ -50,12 +49,12 @@
     $latestClearance = $loans->first(fn ($loan) => $loan->clearance)?->clearance;
 @endphp
 
-<div class="footer">VATI Microfinance Limited · Member's Passbook · {{ $member->membership_number }}</div>
+<div class="footer">Krismo Microfinance Limited · Member's Passbook · {{ $member->membership_number }}</div>
 
 {{-- Page 1: Cover and identity --}}
 <table class="no-border">
     <tr>
-        <td class="center"><img class="header-logo" src="data:image/png;base64,{{ $logo }}" alt="VATI Microfinance Limited"><div class="company-address">P.O. Box 4859, Dar es Salaam, Tanzania</div></td>
+        <td class="center"><div class="brand-name">Krismo</div><div class="company-address">P.O. Box 4859, Dar es Salaam, Tanzania</div></td>
         <td class="photo">@if($photo)<img src="data:{{ $photoMime }};base64,{{ $photo }}" alt="Member photo">@else<strong>PICHA YA<br>MWANACHAMA</strong><br><span class="muted">Member photo</span>@endif</td>
     </tr>
 </table>
@@ -159,13 +158,13 @@
 {{-- Page 6: Important information --}}
 <div class="title">TAARIFA MUHIMU KWA WANACHAMA WETU WAPENDWA</div>
 <ol class="notice">
-    <li>Mwanachama anapaswa kujua vizuri vigezo na masharti ya mkopo wa VATI kabla ya kukabidhiwa mkopo husika.</li>
+    <li>Mwanachama anapaswa kujua vizuri vigezo na masharti ya mkopo wa Krismo kabla ya kukabidhiwa mkopo husika.</li>
     <li>Ni jukumu la mwanachama kuhakiki kitabu cha marejesho baada ya kulipa rejesho na kuhakikisha malipo yameandikwa na kuthibitishwa.</li>
     <li>Unapoitwa kuchukua mkopo, hakikisha unapokea kiasi sahihi kilichoidhinishwa na ripoti tofauti yoyote mara moja.</li>
     <li>Hairuhusiwi kugawana mkopo na mfanyakazi au mwanachama mwingine. Mtu aliyesaini nyaraka ndiye mwenye wajibu wa mkopo.</li>
     <li>Mwanachama anaweza kufanya malipo ya mkupuo kwa mujibu wa masharti ya mkopo ili kukamilisha mkopo.</li>
     <li>Marejesho yatolewe kwa afisa anayetambulika. Omba kitambulisho ikiwa una shaka kuhusu mpokeaji.</li>
-    <li>Ratiba ya marejesho inayogongana na sikukuu itashughulikiwa kulingana na maelekezo rasmi ya VATI.</li>
+    <li>Ratiba ya marejesho inayogongana na sikukuu itashughulikiwa kulingana na maelekezo rasmi ya Krismo.</li>
     <li>Mwanachama anapaswa kuhifadhi kitabu hiki mwenyewe na kuhakiki taarifa za mkopo, marejesho na deni lililobakia.</li>
 </ol>
 
@@ -212,7 +211,7 @@
     <li>Hakikisha kitabu kinasainiwa au malipo yanathibitishwa na Afisa Mikopo baada ya kulipa. / Ensure every payment is properly confirmed.</li>
     <li>Kitabu hiki ni mali ya mwanachama mmoja na hakihamishiki kwa mtu mwingine. / This passbook is not transferable.</li>
     <li>Kitabu kikipotea, kuharibika au kuwa na taarifa zisizo sahihi, wasiliana na Afisa Mikopo wa tawi husika. / Report loss, damage or incorrect records to the relevant branch.</li>
-    <li>Kitabu mbadala hutolewa kwa mujibu wa taratibu na ada ya VATI. / A replacement passbook is issued under VATI procedures and applicable fees.</li>
+    <li>Kitabu mbadala hutolewa kwa mujibu wa taratibu na ada ya Krismo. / A replacement passbook is issued under Krismo procedures and applicable fees.</li>
 </ul>
 
 <div class="section">Mawasiliano / Contact</div>
@@ -223,6 +222,6 @@
     <tr><td class="label">Tawi la mwanachama</td><td>{{ $show($member->branch?->branch_name) }} · {{ $show($member->branch?->address) }}</td></tr>
 </table>
 
-<p class="center" style="margin-top:28px"><strong>VATI MICROFINANCE LIMITED</strong><br>Member: {{ $fullName }} · {{ $member->membership_number }}</p>
+<p class="center" style="margin-top:28px"><strong>Krismo Microfinance Limited</strong><br>Member: {{ $fullName }} · {{ $member->membership_number }}</p>
 </body>
 </html>

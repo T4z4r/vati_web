@@ -40,7 +40,7 @@ class AppVersion extends Model
         $version = preg_replace('/[^A-Za-z0-9._-]+/', '-', (string) $this->version_name) ?: 'app';
         $version = trim((string) preg_replace('/\.(zip|apk|aab|xapk)$/i', '', $version), '-.');
 
-        return 'VATI-'.($version !== '' ? $version : 'app').'.apk';
+        return 'KRISMO-'.($version !== '' ? $version : 'app').'.apk';
     }
 
     public function formattedFileSize(): string

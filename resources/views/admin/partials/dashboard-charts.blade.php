@@ -69,7 +69,7 @@
         const chartData = @json($charts);
         let charts = null;
 
-        const palette = ['#005c2d', '#c69a28', '#0b6139', '#8a6612', '#68736b', '#b42318', '#0a4b2e'];
+        const palette = ['#781f1a', '#a4433b', '#531e19', '#ba615a', '#8c514d', '#68736b', '#d58d87'];
 
         const buildCharts = () => {
             if (charts || typeof Chart === 'undefined') return;
@@ -84,16 +84,16 @@
                         datasets: [{
                                 label: @json(__('Expected')),
                                 data: chartData.collectionsTrend.expected,
-                                borderColor: '#c69a28',
-                                backgroundColor: 'rgba(198,154,40,.12)',
+                                borderColor: '#a4433b',
+                                backgroundColor: 'rgba(147,51,44,.12)',
                                 tension: .35,
                                 fill: true
                             },
                             {
                                 label: @json(__('Collected')),
                                 data: chartData.collectionsTrend.collected,
-                                borderColor: '#005c2d',
-                                backgroundColor: 'rgba(0,92,45,.12)',
+                                borderColor: '#781f1a',
+                                backgroundColor: 'rgba(120,31,26,.12)',
                                 tension: .35,
                                 fill: true
                             },
@@ -143,7 +143,7 @@
                         datasets: [{
                             label: @json(__('Applications')),
                             data: chartData.applicationStatus.data,
-                            backgroundColor: '#005c2d',
+                            backgroundColor: '#781f1a',
                             borderRadius: 6
                         }],
                     },
@@ -173,7 +173,7 @@
                         datasets: [{
                             label: @json(__('Portfolio by branch')),
                             data: chartData.branchPortfolio.data,
-                            backgroundColor: '#c69a28',
+                            backgroundColor: '#a4433b',
                             borderRadius: 6
                         }],
                     },
@@ -199,7 +199,7 @@
         const activeTab = document.querySelector('.dash-tab.active')?.dataset.tab;
         if (activeTab === 'charts') buildCharts();
 
-        window.addEventListener('vati:tab-shown', event => {
+        window.addEventListener('krismo:tab-shown', event => {
             if (event.detail.tab === 'charts') buildCharts();
         });
     })();

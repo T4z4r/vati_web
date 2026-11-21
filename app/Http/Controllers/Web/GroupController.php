@@ -62,10 +62,10 @@ class GroupController extends Controller
         ])->values()->all();
 
         return $exporter->export(
-            'VATI Member Groups List',
+            'Krismo Member Groups List',
             ['Group Code', 'Group Name', 'Branch', 'Meeting', 'Loan Officer', 'Members', 'Loans', 'Status'],
             $rows,
-            'VATI-groups-'.now()->format('Ymd-His'),
+            'KRISMO-groups-'.now()->format('Ymd-His'),
             $format
         );
     }
