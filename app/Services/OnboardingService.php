@@ -206,9 +206,6 @@ class OnboardingService
                 throw new DomainException('The member already has an open loan application.');
             }
             $hasCurrentLoan = $member->loans()->whereIn('status', ['pending_disbursement', 'active', 'overdue'])->exists();
-            if ($data['application_type'] === 'main' && $hasCurrentLoan) {
-                throw new DomainException('A member with a current loan must use the refinance or top-up application type.');
-            }
             if (in_array($data['application_type'], ['refinance', 'top_up'], true) && ! $hasCurrentLoan) {
                 throw new DomainException('Refinance and top-up applications require a current loan.');
             }
@@ -300,9 +297,6 @@ class OnboardingService
                 throw new DomainException('The member already has another open loan application.');
             }
             $hasCurrentLoan = $member->loans()->whereIn('status', ['pending_disbursement', 'active', 'overdue'])->exists();
-            if ($data['application_type'] === 'main' && $hasCurrentLoan) {
-                throw new DomainException('A member with a current loan must use the refinance or top-up application type.');
-            }
             if (in_array($data['application_type'], ['refinance', 'top_up'], true) && ! $hasCurrentLoan) {
                 throw new DomainException('Refinance and top-up applications require a current loan.');
             }
