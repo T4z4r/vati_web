@@ -13,7 +13,7 @@ class AuditLogController extends Controller
     {
         $request->validate([
             'page' => 'nullable|integer|min:1',
-            'per_page' => 'nullable|integer|min:1|max:100',
+            'per_page' => 'nullable|integer|min:1|max:200',
             'from' => 'nullable|date',
             'to' => 'nullable|date|after_or_equal:from',
             'user_id' => 'nullable|integer|exists:users,id',
@@ -66,7 +66,7 @@ class AuditLogController extends Controller
             $query->where('activity_log.log_name', $request->log_name);
         }
 
-        $perPage = $request->integer('per_page', 25);
+        $perPage = min(200, max(1, $request->integer('per_page', 200)));
         $activities = $query->orderByDesc('activity_log.created_at')
             ->paginate($perPage);
 

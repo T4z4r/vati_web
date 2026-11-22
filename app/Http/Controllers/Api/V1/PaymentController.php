@@ -34,7 +34,7 @@ class PaymentController extends ApiController
             'max_amount' => ['nullable', 'numeric', 'gte:min_amount'],
             'sort' => ['nullable', Rule::in(['paid_at', 'amount', 'created_at', 'payment_number'])],
             'direction' => ['nullable', Rule::in(['asc', 'desc'])],
-            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
         ]);
 
         $summary = $this->summary($this->filteredQuery($data, $request));

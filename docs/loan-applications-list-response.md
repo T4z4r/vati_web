@@ -6,7 +6,7 @@
 
 Send `Authorization: Bearer <token>` and `Accept: application/json`.
 
-Supported query parameters: `status`, `member_id`, `reviewed_today`, `page`, and `per_page` (default 20, maximum 100). Results are ordered newest first. `reviewed_today=true` filters reviewed applications assigned to the authenticated user.
+Supported query parameters: `status`, `member_id`, `reviewed_today`, `page`, and `per_page` (default 200, maximum 200). Results are ordered newest first. `reviewed_today=true` filters reviewed applications assigned to the authenticated user.
 
 ## New field
 
@@ -70,7 +70,7 @@ The following valid JSON example shows selected fields; existing application fie
     "from": 1,
     "last_page": 1,
     "path": "https://example.test/api/v1/loan-applications",
-    "per_page": 20,
+    "per_page": 200,
     "to": 1,
     "total": 1
   }

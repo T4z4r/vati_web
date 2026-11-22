@@ -9,6 +9,6 @@ abstract class ApiController extends Controller
 {
     protected function perPage(Request $request): int
     {
-        return min(100, max(1, $request->integer('per_page', 20)));
+        return min(200, max(1, $request->integer('per_page', 200)));
     }
 }
