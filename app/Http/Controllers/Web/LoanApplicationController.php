@@ -277,12 +277,19 @@ class LoanApplicationController extends Controller
             ->orderByDesc('id');
         $previousLoan = $previousLoanQuery->first();
         $installmentCount = $figures['installment_count'];
+        $repaymentDuration = (int) ($loanApplication->recommended_duration_months ?: $loanApplication->duration_months);
+        $expectedRepaymentWeeks = $loanApplication->loan
+            ? (int) $loanApplication->loan->number_of_installments
+            : ($loanApplication->product->repayment_frequency === 'weekly'
+                ? $calculator->installmentCount($loanApplication->product, $repaymentDuration)
+                : $repaymentDuration * 4);
 
         return view('admin.loan-applications.show', [
             'application' => $loanApplication,
             'eligibleWitnesses' => $eligible,
             'figures' => $figures,
             'installmentCount' => $installmentCount,
+            'expectedRepaymentWeeks' => $expectedRepaymentWeeks,
             'securityCreditCorrection' => $securityCreditCorrection,
             'previousLoan' => $previousLoan,
         ]);
