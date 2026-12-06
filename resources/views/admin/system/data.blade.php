@@ -208,53 +208,6 @@
 </div>
 
 <div class="card" style="margin-top: 1rem;">
-    <div class="card-head"><h2>{{ __('Correct Security Credits on Existing Applications') }}</h2></div>
-    <div class="card-body">
-        <p style="margin-bottom: 1rem;">{{ __('Apply members’ available security balances to applications already submitted and loans awaiting disbursement. This keeps the original security percentage and other fee calculations, updates the remaining security deduction and receivable amount, and leaves disbursed loans unchanged.') }}</p>
-        <form id="securityCreditForm" method="POST" action="{{ route('admin.system.data.security-credit-correct') }}">
-            @csrf
-            <input type="hidden" name="expected_phrase" value="CORRECT SECURITY CREDITS">
-            <div class="form-grid">
-                <label>
-                    {{ __('Branch Filter') }}
-                    <select name="branch_id">
-                        <option value="">{{ __('All branches') }}</option>
-                        @foreach($branches as $branch)
-                        <option value="{{ $branch->id }}">{{ $branch->branch_name }}</option>
-                        @endforeach
-                    </select>
-                </label>
-            </div>
-            <div style="margin-top: 1rem;">
-                <button type="button" class="btn btn-secondary" id="securityCreditPreviewBtn">{{ __('Preview') }}</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<div class="card" id="securityCreditPreviewCard" style="margin-top: 1rem; display: none;">
-    <div class="card-head"><h2>{{ __('Security Credit Correction Preview') }}</h2></div>
-    <div class="card-body">
-        <div id="securityCreditPreviewContent"></div>
-        <div id="securityCreditExecuteSection" style="display:none; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border, #dee2e6);">
-            <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; padding: 1rem; margin-bottom: 1rem;">
-                <strong>{{ __('This updates receivable amounts for the affected outstanding applications and pending loans.') }}</strong>
-                <p style="margin: 0.5rem 0 0;">{{ __('Type') }} <code>CORRECT SECURITY CREDITS</code> {{ __('to confirm.') }}</p>
-            </div>
-            <div class="form-grid">
-                <label>
-                    {{ __('Confirmation Phrase') }}
-                    <input type="text" id="securityCreditConfirmationInput" placeholder="CORRECT SECURITY CREDITS" required>
-                </label>
-            </div>
-            <div style="margin-top: 1rem;">
-                <button type="button" class="btn btn-primary" id="securityCreditExecuteBtn" disabled>{{ __('Correct Security Credits') }}</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="card" style="margin-top: 1rem;">
     <div class="card-head"><h2>{{ __('Mark Repayments Completed Up To Date') }}</h2></div>
     <div class="card-body">
         <p style="margin-bottom: 1rem;">{{ __('For all loans with unpaid installments due on or before the selected date, post payments to mark those installments as completed. Loans that become fully paid will be settled automatically.') }}</p>
@@ -627,76 +580,6 @@ vatExecuteBtn.addEventListener('click', () => {
             vatForm.appendChild(hidden);
             vatForm.submit();
         }
-    });
-});
-
-const securityCreditForm = document.getElementById('securityCreditForm');
-const securityCreditPreviewBtn = document.getElementById('securityCreditPreviewBtn');
-const securityCreditPreviewCard = document.getElementById('securityCreditPreviewCard');
-const securityCreditConfirmationInput = document.getElementById('securityCreditConfirmationInput');
-const securityCreditExecuteBtn = document.getElementById('securityCreditExecuteBtn');
-
-securityCreditConfirmationInput.addEventListener('input', () => {
-    securityCreditExecuteBtn.disabled = securityCreditConfirmationInput.value !== 'CORRECT SECURITY CREDITS';
-});
-
-securityCreditPreviewBtn.addEventListener('click', async () => {
-    securityCreditPreviewBtn.disabled = true;
-    securityCreditPreviewBtn.textContent = '{{ __("Loading...") }}';
-
-    const formData = new FormData(securityCreditForm);
-    formData.delete('expected_phrase');
-    const params = new URLSearchParams();
-    for (const [key, value] of formData.entries()) { if (value) params.set(key, value); }
-
-    try {
-        const response = await fetch('{{ route("admin.system.data.security-credit-correct.preview") }}?' + params.toString(), {
-            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
-        });
-        const data = await response.json();
-        if (!data.success) { alert(data.message || 'Error'); return; }
-
-        const result = data.data;
-        const rows = [
-            ['{{ __("Existing applications to correct") }}', result.applications],
-            ['{{ __("Pending loans to correct") }}', result.loans],
-            ['{{ __("Existing security credit applied") }}', 'TZS ' + Number(result.security_credit_applied || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})],
-        ];
-        let html = '<div class="table-wrap"><table><thead><tr><th>{{ __("Item") }}</th><th style="text-align:right">{{ __("Records") }}</th></tr></thead><tbody>';
-        rows.forEach(row => { html += '<tr><td>' + row[0] + '</td><td style="text-align:right">' + (typeof row[1] === 'number' ? row[1].toLocaleString() : row[1]) + '</td></tr>'; });
-        html += '</tbody></table></div>';
-        document.getElementById('securityCreditPreviewContent').innerHTML = html;
-        securityCreditPreviewCard.style.display = 'block';
-        document.getElementById('securityCreditExecuteSection').style.display = result.applications + result.loans > 0 ? 'block' : 'none';
-        securityCreditConfirmationInput.value = '';
-        securityCreditExecuteBtn.disabled = true;
-    } catch (error) {
-        alert('Network error.');
-    } finally {
-        securityCreditPreviewBtn.disabled = false;
-        securityCreditPreviewBtn.textContent = '{{ __("Preview") }}';
-    }
-});
-
-securityCreditExecuteBtn.addEventListener('click', () => {
-    Swal.fire({
-        title: '{{ __("Correct existing security deductions?") }}',
-        text: '{{ __("Only applications not yet disbursed and loans pending disbursement will be updated. Their original percentage and fee calculations will be preserved.") }}',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonText: '{{ __("Yes, correct") }}',
-        cancelButtonText: '{{ __("Cancel") }}',
-        confirmButtonColor: '#2c4b6e',
-        cancelButtonColor: '#68736b',
-        reverseButtons: true,
-    }).then(result => {
-        if (!result.isConfirmed) return;
-        const hidden = document.createElement('input');
-        hidden.type = 'hidden';
-        hidden.name = 'confirmation_phrase';
-        hidden.value = securityCreditConfirmationInput.value;
-        securityCreditForm.appendChild(hidden);
-        securityCreditForm.submit();
     });
 });
 

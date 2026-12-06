@@ -16,6 +16,7 @@ use App\Services\LoanApprovalService;
 use App\Services\LoanCalculatorService;
 use App\Services\MissingLoanService;
 use App\Services\OnboardingService;
+use App\Services\SecurityDeductionCorrectionService;
 use App\Services\VatCorrectionService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use DomainException;
@@ -192,6 +193,28 @@ class LoanApplicationController extends Controller
         return back()->with('success', $result['message']);
     }
 
+    public function correctSecurityCredit(Request $request, LoanApplication $loanApplication, SecurityDeductionCorrectionService $service)
+    {
+        try {
+            $result = $service->correct($loanApplication);
+        } catch (DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        activity()
+            ->causedBy($request->user())
+            ->performedOn($loanApplication)
+            ->withProperties([
+                'security_credit_applied' => $result['security_credit_applied'],
+                'application_receivable' => $result['application']['new_amount_receivable'],
+                'loan_receivable' => $result['loan']['new_amount_receivable'] ?? null,
+            ])
+            ->log('Security credit applied to loan application');
+
+        return redirect()->route('admin.loan-applications.show', $loanApplication)
+            ->with('success', 'Available security credit was applied to this loan application.');
+    }
+
     public function create(Request $request)
     {
         return view('admin.loan-applications.form', $this->formData($request, new LoanApplication, $request->integer('member_id')));
@@ -227,7 +250,7 @@ class LoanApplicationController extends Controller
         return redirect()->route('admin.loan-applications.show', $loanApplication)->with('success', 'Draft loan application updated.');
     }
 
-    public function show(LoanApplication $loanApplication, LoanCalculatorService $calculator)
+    public function show(LoanApplication $loanApplication, LoanCalculatorService $calculator, SecurityDeductionCorrectionService $securityCorrection)
     {
         $loanApplication->load([
             'member.kyc', 'member.nominees', 'member.familyMembers', 'member.securityAccount', 'member.assets.assetType',
@@ -246,6 +269,7 @@ class LoanApplicationController extends Controller
             $figures['security_credit_applied'] = max(0, $figures['security_amount'] - $figures['security_deduction']);
             $figures['amount_receivable'] = (float) ($loanApplication->loan->calc_amount_receivable ?? $loanApplication->calc_amount_receivable ?? $figures['amount_receivable']);
         }
+        $securityCreditCorrection = $securityCorrection->estimate($loanApplication);
         $installmentCount = $figures['installment_count'];
 
         return view('admin.loan-applications.show', [
@@ -253,6 +277,7 @@ class LoanApplicationController extends Controller
             'eligibleWitnesses' => $eligible,
             'figures' => $figures,
             'installmentCount' => $installmentCount,
+            'securityCreditCorrection' => $securityCreditCorrection,
         ]);
     }
 

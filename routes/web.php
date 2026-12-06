@@ -83,6 +83,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'branch.access'])->g
     Route::resource('loan-applications', LoanApplicationController::class)->only(['create', 'store', 'edit', 'update', 'destroy'])->middleware('permission:create-loan-applications');
     Route::resource('loan-applications', LoanApplicationController::class)->only(['index', 'show'])->middleware('permission:view-loan-applications');
     Route::post('loan-applications/correct-repayments', [LoanApplicationController::class, 'correctRepayments'])->name('loan-applications.correct-repayments')->middleware('role:super_admin|head_office_admin');
+    Route::post('loan-applications/{loanApplication}/correct-security-credit', [LoanApplicationController::class, 'correctSecurityCredit'])->name('loan-applications.correct-security-credit')->middleware('role:super_admin|head_office_admin');
     Route::post('loan-applications/check-missing-loans', [LoanApplicationController::class, 'checkMissingLoans'])->name('loan-applications.check-missing-loans')->middleware('role:super_admin|head_office_admin');
     Route::post('loan-applications/create-missing-loans', [LoanApplicationController::class, 'createMissingLoans'])->name('loan-applications.create-missing-loans')->middleware('role:super_admin|head_office_admin');
     Route::get('loan-applications/{loanApplication}/export', [LoanApplicationController::class, 'export'])
@@ -141,8 +142,6 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'branch.access'])->g
         Route::post('data/tables/delete', [SystemController::class, 'forceDeleteTable'])->name('data.tables.delete');
         Route::get('data/vat-correct/preview', [SystemController::class, 'vatCorrectPreview'])->name('data.vat-correct.preview');
         Route::post('data/vat-correct', [SystemController::class, 'vatCorrect'])->name('data.vat-correct');
-        Route::get('data/security-credit-correct/preview', [SystemController::class, 'securityCreditCorrectPreview'])->name('data.security-credit-correct.preview');
-        Route::post('data/security-credit-correct', [SystemController::class, 'securityCreditCorrect'])->name('data.security-credit-correct');
         Route::get('data/repayments/mark-completed/preview', [SystemController::class, 'markRepaymentsCompletedPreview'])->name('data.repayments.mark-completed.preview');
         Route::post('data/repayments/mark-completed', [SystemController::class, 'markRepaymentsCompleted'])->name('data.repayments.mark-completed');
         Route::get('app-versions', [AppVersionController::class, 'index'])->name('app-versions');

@@ -45,6 +45,34 @@
     </div>
 </div>
 
+@if($securityCreditCorrection['eligible'])
+    <div class="card" style="margin-top:16px">
+        <div class="card-head">
+            <h2>{{ __('Apply existing security credit to this application') }}</h2>
+            <span class="badge">{{ __('Not yet disbursed') }}</span>
+        </div>
+        <div class="card-body">
+            <p class="muted">{{ __('This keeps the original percentage and fee calculations. It applies the member’s current security balance to this application and updates only the remaining security deduction and amount receivable.') }}</p>
+            <div class="detail-grid" style="margin-top:12px">
+                <div class="detail"><small>{{ __('Security balance available') }}</small><strong>{{ $money($securityCreditCorrection['security_balance']) }}</strong></div>
+                <div class="detail"><small>{{ __('Security amount originally calculated') }}</small><strong>{{ $money($securityCreditCorrection['application']['security_required']) }}</strong></div>
+                <div class="detail"><small>{{ __('Security credit applied') }}</small><strong>{{ $money($securityCreditCorrection['security_credit_applied']) }}</strong></div>
+                <div class="detail"><small>{{ __('Security deduction after credit') }}</small><strong>{{ $money($securityCreditCorrection['application']['security_deduction']) }}</strong></div>
+                <div class="detail"><small>{{ __('Application receivable') }}</small><strong>{{ $money($securityCreditCorrection['application']['old_amount_receivable']) }} → {{ $money($securityCreditCorrection['application']['new_amount_receivable']) }}</strong></div>
+                @if($securityCreditCorrection['loan'])
+                    <div class="detail"><small>{{ __('Pending loan receivable') }}</small><strong>{{ $money($securityCreditCorrection['loan']['old_amount_receivable']) }} → {{ $money($securityCreditCorrection['loan']['new_amount_receivable']) }}</strong></div>
+                @endif
+            </div>
+            @hasanyrole('super_admin|head_office_admin')
+                <form method="POST" action="{{ route('admin.loan-applications.correct-security-credit', $application) }}" style="margin-top:16px">
+                    @csrf
+                    <button class="btn btn-primary" data-confirm="Apply the available security credit to this application?">{{ __('Correct this application’s security deduction') }}</button>
+                </form>
+            @endhasanyrole
+        </div>
+    </div>
+@endif
+
 @if($canDecideApplication)
     @can('approve-loan-applications')
         <div class="modal fade" id="approveApplicationModal" tabindex="-1" aria-labelledby="approveApplicationTitle" aria-hidden="true">

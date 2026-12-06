@@ -2,181 +2,164 @@
 
 namespace App\Services;
 
-use App\Models\Loan;
 use App\Models\LoanApplication;
+use App\Models\Loan;
 use App\Models\Member;
 use App\Models\MemberSecurityAccount;
+use DomainException;
 use Illuminate\Support\Facades\DB;
 
 class SecurityDeductionCorrectionService
 {
-    public function estimate(?int $branchId = null): array
+    public function estimate(LoanApplication $application): array
     {
-        return $this->process($branchId, false);
+        $application->loadMissing(['member.securityAccount', 'product', 'loan.disbursement']);
+
+        if (! $this->isCorrectable($application)) {
+            return ['eligible' => false, 'message' => 'Only applications not yet disbursed can be corrected.'];
+        }
+
+        $balance = (float) ($application->member?->securityAccount?->balance ?? 0);
+        if ($balance <= 0) {
+            return ['eligible' => false, 'message' => 'This member has no available security balance to apply.'];
+        }
+
+        return $this->figures($application, $balance);
     }
 
-    public function correct(?int $branchId = null): array
+    public function correct(LoanApplication $application): array
     {
-        $result = DB::transaction(fn () => $this->process($branchId, true));
-        $result['message'] = sprintf(
-            'Security credits applied to %d existing application(s) and %d pending loan(s). Disbursed loans were left unchanged.',
-            $result['applications'],
-            $result['loans']
-        );
+        return DB::transaction(function () use ($application) {
+            $application = LoanApplication::query()
+                ->lockForUpdate()
+                ->findOrFail($application->id);
 
-        return $result;
+            $loan = Loan::query()
+                ->where('loan_application_id', $application->id)
+                ->lockForUpdate()
+                ->first();
+            $loan?->load('disbursement');
+            $application->setRelation('loan', $loan);
+
+            if (! $this->isCorrectable($application)) {
+                throw new DomainException('Only applications not yet disbursed can be corrected.');
+            }
+
+            $member = Member::query()->lockForUpdate()->findOrFail($application->member_id);
+            $account = MemberSecurityAccount::query()
+                ->where('member_id', $member->id)
+                ->lockForUpdate()
+                ->first();
+            $balance = max(0, (float) ($account?->balance ?? 0));
+            if ($balance <= 0) {
+                throw new DomainException('This member has no available security balance to apply.');
+            }
+
+            $application->load('product');
+            $figures = $this->figures($application, $balance);
+            if (! $figures['changed']) {
+                throw new DomainException('This application already reflects the member’s available security credit.');
+            }
+
+            if ($figures['application_changed']) {
+                $applicationValues = ['calc_amount_receivable' => $figures['application']['new_amount_receivable']];
+                if ($application->calc_security_amount === null) {
+                    $applicationValues['calc_security_amount'] = $figures['application']['security_required'];
+                }
+                $application->update($applicationValues);
+            }
+
+            if ($figures['loan_changed']) {
+                $loanValues = ['calc_amount_receivable' => $figures['loan']['new_amount_receivable']];
+                if ($application->loan->calc_security_amount === null) {
+                    $loanValues['calc_security_amount'] = $figures['loan']['security_required'];
+                }
+                $application->loan->update($loanValues);
+            }
+
+            return $figures;
+        });
     }
 
-    private function process(?int $branchId, bool $apply): array
+    private function figures(LoanApplication $application, float $balance): array
     {
-        $result = [
-            'applications' => 0,
-            'loans' => 0,
-            'security_credit_applied' => 0.0,
-            'application_samples' => [],
-            'loan_samples' => [],
-        ];
-        $availableByMember = [];
+        $product = $application->product;
+        if (! $product) {
+            throw new DomainException('The application has no loan product to calculate security.');
+        }
 
-        $ids = $this->eligibleApplications($branchId)
-            ->orderBy('member_id')
-            ->orderBy('id')
-            ->pluck('id');
+        $loan = $application->loan;
+        $loanIsPending = $loan
+            && $loan->status->value === 'pending_disbursement'
+            && ! $loan->disbursement;
 
-        foreach ($ids as $id) {
-            $application = LoanApplication::query()->with(['product', 'loan'])
-                ->when($apply, fn ($query) => $query->lockForUpdate())
-                ->find($id);
+        $applicationPrincipal = (float) $application->requested_amount;
+        $applicationSecurity = (float) ($application->calc_security_amount
+            ?? round($applicationPrincipal * ((float) $product->security_percentage / 100), 2));
+        $loanPrincipal = $loanIsPending ? (float) $loan->principal_amount : null;
+        $loanSecurity = $loanIsPending
+            ? (float) ($loan->calc_security_amount
+                ?? round($loanPrincipal * ((float) $product->security_percentage / 100), 2))
+            : null;
 
-            if (! $application || ! $this->isEligible($application)) {
-                continue;
-            }
+        // An application with a pending loan represents the same request, so its
+        // balance may be credited to that request only once.
+        $securityRequiredForCredit = $loanIsPending ? $loanSecurity : $applicationSecurity;
+        $creditApplied = min($balance, max(0, $securityRequiredForCredit));
 
-            $member = Member::query()
-                ->when($apply, fn ($query) => $query->lockForUpdate())
-                ->find($application->member_id);
+        $applicationCharges = (float) ($application->calc_charges
+            ?? ((float) ($application->calc_processing_fee ?? 0)
+                + (float) ($application->calc_insurance_fee ?? 0)
+                + (float) ($application->calc_vat ?? 0)));
+        $applicationDeduction = max(0, round($applicationSecurity - min($applicationSecurity, $creditApplied), 2));
+        $applicationNewReceivable = round($applicationPrincipal - $applicationDeduction - $applicationCharges, 2);
+        $applicationOldReceivable = (float) ($application->calc_amount_receivable
+            ?? ($applicationPrincipal - $applicationSecurity - $applicationCharges));
+        $applicationChanged = abs($applicationNewReceivable - $applicationOldReceivable) > 0.009
+            || $application->calc_security_amount === null;
 
-            if (! $member) {
-                continue;
-            }
-
-            if (! array_key_exists($member->id, $availableByMember)) {
-                $accountQuery = MemberSecurityAccount::query()->where('member_id', $member->id);
-                if ($apply) {
-                    $accountQuery->lockForUpdate();
-                }
-                $availableByMember[$member->id] = max(0, (float) ($accountQuery->value('balance') ?? 0));
-            }
-
-            $product = $application->product;
-            if (! $product) {
-                continue;
-            }
-
-            $loan = $application->loan;
-            $loanIsPending = $loan && $loan->status->value === 'pending_disbursement' && ! $loan->disbursement()->exists();
-            $appPrincipal = (float) $application->requested_amount;
-            $appSecurity = (float) ($application->calc_security_amount
-                ?? round($appPrincipal * ((float) $product->security_percentage / 100), 2));
-            $loanPrincipal = $loanIsPending ? (float) $loan->principal_amount : null;
-            $loanSecurity = $loanIsPending
-                ? (float) ($loan->calc_security_amount ?? round($loanPrincipal * ((float) $product->security_percentage / 100), 2))
-                : null;
-
-            // The credit is assigned once per member, to the next outstanding application.
-            $securityRequiredForCredit = $loanIsPending ? $loanSecurity : $appSecurity;
-            $creditApplied = min($availableByMember[$member->id], max(0, $securityRequiredForCredit));
-            $availableByMember[$member->id] = max(0, $availableByMember[$member->id] - $creditApplied);
-            $appCharges = (float) ($application->calc_charges
-                ?? ((float) ($application->calc_processing_fee ?? 0)
-                    + (float) ($application->calc_insurance_fee ?? 0)
-                    + (float) ($application->calc_vat ?? 0)));
-            $appDeduction = max(0, round($appSecurity - min($appSecurity, $creditApplied), 2));
-            $newAppReceivable = round($appPrincipal - $appDeduction - $appCharges, 2);
-            $oldAppReceivable = (float) ($application->calc_amount_receivable
-                ?? ($appPrincipal - $appSecurity - $appCharges));
-            $oldAppDeduction = max(0, round($appPrincipal - $appCharges - $oldAppReceivable, 2));
-            $applicationNeedsUpdate = abs($newAppReceivable - $oldAppReceivable) > 0.009
-                || $application->calc_security_amount === null;
-
-            if ($applicationNeedsUpdate) {
-                $result['applications']++;
-                if (count($result['application_samples']) < 10) {
-                    $result['application_samples'][] = [
-                        'application_number' => $application->application_number,
-                        'old_receivable' => number_format($oldAppReceivable, 2, '.', ''),
-                        'new_receivable' => number_format($newAppReceivable, 2, '.', ''),
-                    ];
-                }
-                if ($apply) {
-                    $application->update([
-                        'calc_security_amount' => $appSecurity,
-                        'calc_amount_receivable' => $newAppReceivable,
-                    ]);
-                }
-            }
-
-            if (! $loanIsPending) {
-                $result['security_credit_applied'] += max(0, round($oldAppDeduction - $appDeduction, 2));
-                continue;
-            }
-
+        $loanFigures = null;
+        $loanChanged = false;
+        if ($loanIsPending) {
             $loanCharges = (float) ($loan->calc_charges
                 ?? $loan->total_fees_and_vat
                 ?? ((float) ($loan->processing_fee ?? 0)
                     + (float) ($loan->calc_insurance_fee ?? 0)
                     + (float) ($loan->calc_vat ?? 0)));
             $loanDeduction = max(0, round($loanSecurity - min($loanSecurity, $creditApplied), 2));
-            $newLoanReceivable = round($loanPrincipal - $loanDeduction - $loanCharges, 2);
-            $oldLoanReceivable = (float) ($loan->calc_amount_receivable
+            $loanNewReceivable = round($loanPrincipal - $loanDeduction - $loanCharges, 2);
+            $loanOldReceivable = (float) ($loan->calc_amount_receivable
                 ?? ($loanPrincipal - $loanSecurity - $loanCharges));
-            $oldLoanDeduction = max(0, round($loanPrincipal - $loanCharges - $oldLoanReceivable, 2));
-            $loanNeedsUpdate = abs($newLoanReceivable - $oldLoanReceivable) > 0.009
+            $loanChanged = abs($loanNewReceivable - $loanOldReceivable) > 0.009
                 || $loan->calc_security_amount === null;
-
-            if (! $loanNeedsUpdate) {
-                $result['security_credit_applied'] += max(0, round($oldLoanDeduction - $loanDeduction, 2));
-
-                continue;
-            }
-
-            $result['loans']++;
-            if (count($result['loan_samples']) < 10) {
-                $result['loan_samples'][] = [
-                    'loan_number' => $loan->loan_number,
-                    'old_receivable' => number_format($oldLoanReceivable, 2, '.', ''),
-                    'new_receivable' => number_format($newLoanReceivable, 2, '.', ''),
-                ];
-            }
-            if ($apply) {
-                $loan->update([
-                    'calc_security_amount' => $loanSecurity,
-                    'calc_amount_receivable' => $newLoanReceivable,
-                ]);
-            }
-            $result['security_credit_applied'] += max(0, round($oldLoanDeduction - $loanDeduction, 2));
+            $loanFigures = [
+                'security_required' => $loanSecurity,
+                'security_deduction' => $loanDeduction,
+                'old_amount_receivable' => $loanOldReceivable,
+                'new_amount_receivable' => $loanNewReceivable,
+                'changed' => $loanChanged,
+            ];
         }
 
-        $result['security_credit_applied'] = round($result['security_credit_applied'], 2);
-
-        return $result;
+        return [
+            'eligible' => $applicationChanged || $loanChanged,
+            'changed' => $applicationChanged || $loanChanged,
+            'application_changed' => $applicationChanged,
+            'loan_changed' => $loanChanged,
+            'security_balance' => round($balance, 2),
+            'security_credit_applied' => round($creditApplied, 2),
+            'application' => [
+                'security_required' => $applicationSecurity,
+                'security_deduction' => $applicationDeduction,
+                'old_amount_receivable' => $applicationOldReceivable,
+                'new_amount_receivable' => $applicationNewReceivable,
+                'changed' => $applicationChanged,
+            ],
+            'loan' => $loanFigures,
+        ];
     }
 
-    private function eligibleApplications(?int $branchId)
-    {
-        return LoanApplication::query()
-            ->whereNotIn('status', ['draft', 'rejected', 'cancelled', 'disbursed'])
-            ->when($branchId, fn ($query, $id) => $query->where('branch_id', $id))
-            ->whereHas('member.securityAccount', fn ($query) => $query->where('balance', '>', 0))
-            ->where(function ($query) {
-                $query->whereDoesntHave('loan')
-                    ->orWhereHas('loan', fn ($loan) => $loan
-                        ->where('status', 'pending_disbursement')
-                        ->whereDoesntHave('disbursement'));
-            });
-    }
-
-    private function isEligible(LoanApplication $application): bool
+    private function isCorrectable(LoanApplication $application): bool
     {
         if (in_array($application->status->value, ['draft', 'rejected', 'cancelled', 'disbursed'], true)) {
             return false;
@@ -184,6 +167,6 @@ class SecurityDeductionCorrectionService
 
         $loan = $application->loan;
 
-        return ! $loan || ($loan->status->value === 'pending_disbursement' && ! $loan->disbursement()->exists());
+        return ! $loan || ($loan->status->value === 'pending_disbursement' && ! $loan->disbursement);
     }
 }
