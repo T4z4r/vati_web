@@ -54,6 +54,7 @@
         <div class="card-body">
             <p class="muted">{{ __('This keeps the original percentage and fee calculations. It applies the member’s current security balance to this application and updates only the remaining security deduction and amount receivable.') }}</p>
             <div class="detail-grid" style="margin-top:12px">
+                <div class="detail"><small>{{ __('Previous loan amount') }}{{ $previousLoan ? ' · '.$previousLoan->loan_number : '' }}</small><strong>{{ $previousLoan ? $money($previousLoan->principal_amount) : '—' }}</strong></div>
                 <div class="detail"><small>{{ __('Security balance available') }}</small><strong>{{ $money($securityCreditCorrection['security_balance']) }}</strong></div>
                 <div class="detail"><small>{{ __('Security amount originally calculated') }}</small><strong>{{ $money($securityCreditCorrection['application']['security_required']) }}</strong></div>
                 <div class="detail"><small>{{ __('Security credit applied') }}</small><strong>{{ $money($securityCreditCorrection['security_credit_applied']) }}</strong></div>

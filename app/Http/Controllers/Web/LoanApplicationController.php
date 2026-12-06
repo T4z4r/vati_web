@@ -270,6 +270,12 @@ class LoanApplicationController extends Controller
             $figures['amount_receivable'] = (float) ($loanApplication->loan->calc_amount_receivable ?? $loanApplication->calc_amount_receivable ?? $figures['amount_receivable']);
         }
         $securityCreditCorrection = $securityCorrection->estimate($loanApplication);
+        $previousLoanQuery = $loanApplication->member->loans()
+            ->whereHas('disbursement')
+            ->when($loanApplication->loan, fn ($query, $loan) => $query->where('id', '!=', $loan->id))
+            ->orderByDesc('disbursement_date')
+            ->orderByDesc('id');
+        $previousLoan = $previousLoanQuery->first();
         $installmentCount = $figures['installment_count'];
 
         return view('admin.loan-applications.show', [
@@ -278,6 +284,7 @@ class LoanApplicationController extends Controller
             'figures' => $figures,
             'installmentCount' => $installmentCount,
             'securityCreditCorrection' => $securityCreditCorrection,
+            'previousLoan' => $previousLoan,
         ]);
     }
 
