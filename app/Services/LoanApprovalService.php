@@ -6,6 +6,7 @@ use App\Enums\ApplicationStatus;
 use App\Models\Loan;
 use App\Models\LoanApplication;
 use App\Models\LoanApproval;
+use App\Models\Member;
 use App\Models\SystemSetting;
 use App\Models\User;
 use DomainException;
@@ -67,7 +68,9 @@ class LoanApprovalService
             throw new DomainException('Approved principal must be positive and cannot exceed the requested amount.');
         }
         $approvedDuration = (int) ($application->recommended_duration_months ?: $application->duration_months);
-        $figures = $this->calculator->calculate($application->product, $approvedAmount, $approvedDuration);
+        $member = Member::query()->lockForUpdate()->findOrFail($application->member_id);
+        $securityCredit = (float) ($member->securityAccount()->lockForUpdate()->value('balance') ?? 0);
+        $figures = $this->calculator->calculate($application->product, $approvedAmount, $approvedDuration, $securityCredit);
         $installments = $this->calculator->installmentCount($application->product, $approvedDuration);
         // The starting debt is principal plus reducing-balance interest,
         // with the principal and interest balances tracked separately.

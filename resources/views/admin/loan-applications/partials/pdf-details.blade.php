@@ -63,7 +63,9 @@
             <tr><th>Insurance</th><td class="money">{{ $money($figures['insurance_fee']) }}</td></tr>
             <tr><th>VAT</th><td class="money">{{ $money($figures['vat']) }}</td></tr>
             <tr><th>Total charges and VAT</th><td class="money">{{ $money($figures['charges']) }}</td></tr>
-            <tr><th>Security amount</th><td class="money">{{ $money($figures['security_amount']) }} ({{ number_format((float) $application->product->security_percentage, 2) }}%)</td></tr>
+            <tr><th>Security required</th><td class="money">{{ $money($figures['security_amount']) }} ({{ number_format((float) $application->product->security_percentage, 2) }}%)</td></tr>
+            <tr><th>Prior security credit</th><td class="money">{{ $money($figures['security_credit_applied']) }}</td></tr>
+            <tr><th>Security deduction on this loan</th><td class="money">{{ $money($figures['security_deduction']) }}</td></tr>
             <tr><th>Amount receivable</th><td class="money">{{ $money($figures['amount_receivable']) }}</td></tr>
             <tr><th>Principal plus interest</th><td class="money">{{ $money($figures['total_repayment']) }}</td></tr>
             <tr><th>Repayment plan</th><td>{{ $installmentCount }} {{ $application->product->repayment_frequency }} installments · {{ $money($figures['installment_amount']) }}</td></tr>

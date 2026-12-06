@@ -82,7 +82,8 @@
     <tr><td>Muda wa mkopo</td><td>{{ $data['duration_months'] }} months</td><td>Riba kwa mwaka / Annual interest</td><td>{{ number_format($data['loan_product']['annual_interest_rate'], 2) }}%</td></tr>
     <tr><td>Idadi ya marejesho</td><td>{{ $data['installment_count'] }} {{ $data['loan_product']['repayment_frequency'] }} installments</td><td>Kiasi cha kila rejesho</td><td class="money">{{ $money($data['expected_installment']) }}</td></tr>
     <tr><td>Jumla ya riba</td><td class="money">{{ $money($data['interest_amount']) }}</td><td>Jumla ya mkopo na riba</td><td class="money">{{ $money($data['total_repayment']) }}</td></tr>
-    <tr><td>Dhamana {{ number_format($data['loan_product']['security_percentage'], 2) }}%</td><td class="money">{{ $money($data['security_amount']) }}</td><td>Jumla ya gharama na VAT</td><td class="money">{{ $money($data['fees']) }}</td></tr>
+    <tr><td>Dhamana iliyohesabiwa {{ number_format($data['loan_product']['security_percentage'], 2) }}%</td><td class="money">{{ $money($data['security_amount']) }}</td><td>Akiba ya awali iliyotumika</td><td class="money">{{ $money($data['security_credit_applied']) }}</td></tr>
+    <tr><td>Dhamana itakayokatwa sasa</td><td class="money">{{ $money($data['security_deduction']) }}</td><td>Jumla ya gharama na VAT</td><td class="money">{{ $money($data['fees']) }}</td></tr>
     <tr><td>Kiasi atakachopokea mteja</td><td class="money">{{ $money($data['amount_receivable']) }}</td><td>Bidhaa ya mkopo</td><td>{{ $data['loan_product']['name'] }}</td></tr>
     <tr><td>Jina la kikundi</td><td>{{ $data['group']['group_name'] }} ({{ $data['group']['group_code'] }})</td><td>Lengo la mkopo</td><td>{{ $show($data['loan_purpose']) }}</td></tr>
     <tr><td class="label">Taarifa fupi ya biashara</td><td colspan="3">{{ $show($data['business_summary']) }}</td></tr>

@@ -39,6 +39,8 @@
             <tr><th>{{ __('Insurance fee') }}</th><td class="money">TZS {{ number_format((float) $loan->calc_insurance_fee, 2) }}</td></tr>
             <tr><th>{{ __('VAT') }}</th><td class="money">TZS {{ number_format((float) $loan->calc_vat, 2) }}</td></tr>
             <tr><th>{{ __('Security amount') }}</th><td class="money">TZS {{ number_format((float) $loan->calc_security_amount, 2) }}</td></tr>
+            <tr><th>{{ __('Security deduction on this loan') }}</th><td class="money">TZS {{ number_format((float) $loan->security_deduction, 2) }}</td></tr>
+            <tr><th>{{ __('Security deduction on this loan') }}</th><td class="money">TZS {{ number_format((float) $loan->security_deduction, 2) }}</td></tr>
             <tr><th>{{ __('Amount receivable after deductions') }}</th><td class="money">TZS {{ number_format((float) $loan->amount_receivable, 2) }}</td></tr>
         </tbody>
     </table>

@@ -211,7 +211,8 @@ class OnboardingService
             }
             $witnesses = $this->eligibleWitnesses($member, $witnessMemberIds);
 
-            $figures = $this->calculator->calculate($product, (float) $data['requested_amount'], (int) $data['duration_months']);
+            $securityCredit = (float) ($member->securityAccount()->lockForUpdate()->value('balance') ?? 0);
+            $figures = $this->calculator->calculate($product, (float) $data['requested_amount'], (int) $data['duration_months'], $securityCredit);
             $income = (float) ($assessment['core_business_income'] ?? 0) + (float) ($assessment['other_income'] ?? 0);
             $expenses = (float) ($assessment['business_expenses'] ?? 0) + (float) ($assessment['household_expenses'] ?? 0);
             $disposable = $income - $expenses;
@@ -302,7 +303,8 @@ class OnboardingService
             }
             $witnesses = $this->eligibleWitnesses($member, $witnessMemberIds);
 
-            $figures = $this->calculator->calculate($product, (float) $data['requested_amount'], (int) $data['duration_months']);
+            $securityCredit = (float) ($member->securityAccount()->lockForUpdate()->value('balance') ?? 0);
+            $figures = $this->calculator->calculate($product, (float) $data['requested_amount'], (int) $data['duration_months'], $securityCredit);
             $income = (float) ($assessment['core_business_income'] ?? 0) + (float) ($assessment['other_income'] ?? 0);
             $expenses = (float) ($assessment['business_expenses'] ?? 0) + (float) ($assessment['household_expenses'] ?? 0);
             $disposable = $income - $expenses;

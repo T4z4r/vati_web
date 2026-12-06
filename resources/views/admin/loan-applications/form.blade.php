@@ -179,6 +179,7 @@
                         <div class="detail"><small>Mapato ya kaya kwa mwezi</small><strong data-member-field="household_monthly_income">—</strong></div>
                         <div class="detail"><small>Matumizi ya kaya kwa mwezi</small><strong data-member-field="household_monthly_expenses">—</strong></div>
                         <div class="detail"><small>Salio la mkopo wa VATI</small><strong data-member-field="current_loan_balance">—</strong></div>
+                        <div class="detail"><small>Akiba ya dhamana iliyopo</small><strong data-member-field="security_balance">—</strong></div>
                         <div class="detail"><small>Ndugu VATI / kikundi</small><strong data-member-field="vati_family">—</strong></div>
                         <div class="detail"><small>Familia / mali / wateule</small><strong data-member-field="record_counts">—</strong></div>
                     </div>
@@ -202,7 +203,9 @@
                     </div>
                     <div class="detail"><small>VAT</small><strong id="summary-vat">TZS 0.00</strong>
                     </div>
-                    <div class="detail"><small>Dhamana iliyoshikiliwa</small><strong id="summary-security">TZS 0.00</strong></div>
+                    <div class="detail"><small>Dhamana iliyohesabiwa</small><strong id="summary-security">TZS 0.00</strong></div>
+                    <div class="detail"><small>Akiba iliyotumika</small><strong id="summary-security-credit">TZS 0.00</strong></div>
+                    <div class="detail"><small>Dhamana itakayokatwa sasa</small><strong id="summary-security-deduction">TZS 0.00</strong></div>
                 </div>
             </div>
 
@@ -403,6 +406,7 @@
                 household_monthly_income: formatMoney(profile.household_monthly_income || 0),
                 household_monthly_expenses: formatMoney(profile.household_monthly_expenses || 0),
                 current_loan_balance: formatMoney(profile.current_loan_balance || 0),
+                security_balance: formatMoney(profile.security_balance || 0),
                 vati_family: text(profile.has_vati_family_member ? profile.vati_family_member_name || 'Family member in VATI' : 'No VATI family member', profile.family_member_is_group_member ? profile.group_family_member_name || 'Family member in group' : null),
                 record_counts: `${profile.family_members_count} family · ${profile.assets_count} assets · ${profile.nominees_count} nominees`,
             };
@@ -558,9 +562,12 @@
                 const processingFee = round2(principal * (Number(option.dataset.processingFee) / 100));
                 const insuranceFee = round2(principal * (Number(option.dataset.insuranceFee) / 100));
                 const vat = round2(principal * (Number(option.dataset.vat) / 100));
-                const securityAmount = round2(principal * (Number(option.dataset.securityPercentage) / 100));
+                const requiredSecurityAmount = round2(principal * (Number(option.dataset.securityPercentage) / 100));
+                const securityCredit = Number(memberProfiles[memberSelect.value]?.security_balance || 0);
+                const securityDeduction = Math.max(0, round2(requiredSecurityAmount - securityCredit));
                 const totalCharges = round2(processingFee + insuranceFee + vat);
-                const receivableAmount = round2(principal - securityAmount - totalCharges);
+                const securityCreditApplied = Math.min(requiredSecurityAmount, securityCredit);
+                const receivableAmount = round2(principal - securityDeduction - totalCharges);
 
                 estimate.value = formatMoney(totalRepayment);
                 charges.value = formatMoney(totalCharges);
@@ -572,7 +579,9 @@
                 document.getElementById('summary-processing-fee').textContent = formatMoney(processingFee);
                 document.getElementById('summary-insurance-fee').textContent = formatMoney(insuranceFee);
                 document.getElementById('summary-vat').textContent = formatMoney(vat);
-                document.getElementById('summary-security').textContent = formatMoney(securityAmount);
+                document.getElementById('summary-security').textContent = formatMoney(requiredSecurityAmount);
+                document.getElementById('summary-security-credit').textContent = formatMoney(securityCreditApplied);
+                document.getElementById('summary-security-deduction').textContent = formatMoney(securityDeduction);
                 renderRepaymentSchedule(principal, totalRepayment, duration, frequency);
             } else {
                 estimate.value = '';
@@ -585,6 +594,8 @@
                 document.getElementById('summary-insurance-fee').textContent = 'TZS 0.00';
                 document.getElementById('summary-vat').textContent = 'TZS 0.00';
                 document.getElementById('summary-security').textContent = 'TZS 0.00';
+                document.getElementById('summary-security-credit').textContent = 'TZS 0.00';
+                document.getElementById('summary-security-deduction').textContent = 'TZS 0.00';
                 repaymentSchedule.style.display = memberProfiles[memberSelect.value] ? '' : 'none';
                 scheduleBody.innerHTML = '<tr><td colspan="6" class="muted">Select a loan product and enter a valid amount and duration to generate the schedule.</td></tr>';
             }

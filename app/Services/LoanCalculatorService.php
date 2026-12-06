@@ -133,7 +133,7 @@ class LoanCalculatorService
         ];
     }
 
-    public function calculate(LoanProduct $product, float $principal, int $durationMonths): array
+    public function calculate(LoanProduct $product, float $principal, int $durationMonths, float $securityCredit = 0): array
     {
         if ($principal < (float) $product->minimum_amount || $principal > (float) $product->maximum_amount) {
             throw new DomainException('Loan amount is outside the product limits.');
@@ -156,9 +156,12 @@ class LoanCalculatorService
         $processingFee = round($principal * ((float) $product->processing_fee_percentage / 100), 2);
         $insuranceFee = round($principal * ((float) $product->insurance_percentage / 100), 2);
         $vat = round($principal * ((float) $product->vat_percentage / 100), 2);
-        $securityAmount = round($principal * ((float) $product->security_percentage / 100), 2);
+        $requiredSecurityAmount = round($principal * ((float) $product->security_percentage / 100), 2);
+        $securityCredit = max(0, round($securityCredit, 2));
+        $securityCreditApplied = min($requiredSecurityAmount, $securityCredit);
+        $securityDeduction = max(0, round($requiredSecurityAmount - $securityCreditApplied, 2));
         $totalCharges = $processingFee + $insuranceFee + $vat;
-        $receivable = round($principal - $securityAmount - $totalCharges, 2);
+        $receivable = round($principal - $securityDeduction - $totalCharges, 2);
         if ($receivable < 0) {
             throw new DomainException('Loan fees and security cannot exceed the principal amount.');
         }
@@ -171,7 +174,10 @@ class LoanCalculatorService
             'processing_fee' => round($processingFee, 2),
             'insurance_fee' => round($insuranceFee, 2),
             'vat' => round($vat, 2),
-            'security_amount' => round($securityAmount, 2),
+            'security_amount' => $requiredSecurityAmount,
+            'required_security_amount' => $requiredSecurityAmount,
+            'security_credit_applied' => $securityCreditApplied,
+            'security_deduction' => $securityDeduction,
             'charges' => round($totalCharges, 2),
             'amount_receivable' => $receivable,
             'total_repayment' => $totalRepayment,

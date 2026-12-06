@@ -59,7 +59,7 @@ class DisbursementService
                 'approved_by' => $user->id,
                 'status' => 'completed',
             ]);
-            $securityAmount = (float) ($loan->calc_security_amount ?? 0);
+            $securityAmount = (float) $loan->security_deduction;
             if ($securityAmount < 0) {
                 throw new DomainException('The saved loan security amount cannot be negative.');
             }

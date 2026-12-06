@@ -16,7 +16,7 @@ class ApplicationDetailService
     public function build(LoanApplication $application): array
     {
         $application->load([
-            'member.kyc', 'member.activeGroupMembership', 'member.nominees', 'member.familyMembers',
+            'member.kyc', 'member.activeGroupMembership', 'member.nominees', 'member.familyMembers', 'member.securityAccount',
             'member.assets.assetType', 'member.branch.area.region', 'product', 'group.loanOfficer', 'branch.area.region',
             'assessment', 'utilizations', 'approvals.user', 'groupWitnesses.member', 'guarantors',
             'documents.uploader', 'documents.verifier', 'latestCreditReview.reviewer', 'assignedCreditOfficer', 'assignedBy', 'creator',
@@ -24,7 +24,14 @@ class ApplicationDetailService
         ]);
         $amount = (float) ($application->recommended_amount ?: $application->requested_amount);
         $duration = (int) ($application->recommended_duration_months ?: $application->duration_months);
-        $figures = $this->calculator->calculate($application->product, $amount, $duration);
+        $securityCredit = (float) ($application->member?->securityAccount?->balance ?? 0);
+        $figures = $this->calculator->calculate($application->product, $amount, $duration, $securityCredit);
+        if ($application->loan) {
+            $figures['security_amount'] = (float) ($application->loan->calc_security_amount ?? $application->calc_security_amount ?? $figures['security_amount']);
+            $figures['security_deduction'] = (float) $application->loan->security_deduction;
+            $figures['security_credit_applied'] = max(0, $figures['security_amount'] - $figures['security_deduction']);
+            $figures['amount_receivable'] = (float) ($application->loan->calc_amount_receivable ?? $application->calc_amount_receivable ?? $figures['amount_receivable']);
+        }
         $installmentCount = $figures['installment_count'];
         $groupMetrics = $this->groupMetrics($application);
 
@@ -49,6 +56,8 @@ class ApplicationDetailService
             'interest_amount' => $this->money($figures['interest']),
             'total_repayment' => $this->money($figures['total_repayment']),
             'security_amount' => number_format($figures['security_amount'], 2, '.', ''),
+            'security_deduction' => number_format($figures['security_deduction'], 2, '.', ''),
+            'security_credit_applied' => number_format($figures['security_credit_applied'], 2, '.', ''),
             'fees' => number_format($figures['charges'], 2, '.', ''),
             'amount_receivable' => number_format($figures['amount_receivable'], 2, '.', ''),
             'processing_fee' => $this->money($figures['processing_fee']),

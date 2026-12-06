@@ -12,15 +12,21 @@ class LoanApplicationResource extends JsonResource
     {
         $breakdown = null;
         if ($this->calc_total_repayment !== null) {
+            $charges = (float) ($this->calc_charges ?? 0);
+            $securityAmount = (float) ($this->calc_security_amount ?? 0);
+            $amountReceivable = (float) ($this->calc_amount_receivable ?? ((float) $this->requested_amount - $securityAmount - $charges));
+            $securityDeduction = max(0, round((float) $this->requested_amount - $charges - $amountReceivable, 2));
             $breakdown = [
                 'principal' => number_format((float) $this->requested_amount, 2, '.', ''),
                 'interest' => number_format((float) $this->calc_interest, 2, '.', ''),
                 'processing_fee' => number_format((float) $this->calc_processing_fee, 2, '.', ''),
                 'insurance_fee' => number_format((float) ($this->calc_insurance_fee ?? 0), 2, '.', ''),
                 'vat' => number_format((float) ($this->calc_vat ?? 0), 2, '.', ''),
-                'security_amount' => number_format((float) $this->calc_security_amount, 2, '.', ''),
-                'charges' => number_format((float) $this->calc_charges, 2, '.', ''),
-                'amount_receivable' => number_format((float) $this->requested_amount - (float) $this->calc_security_amount - (float) $this->calc_charges, 2, '.', ''),
+                'security_amount' => number_format($securityAmount, 2, '.', ''),
+                'security_deduction' => number_format($securityDeduction, 2, '.', ''),
+                'security_credit_applied' => number_format(max(0, $securityAmount - $securityDeduction), 2, '.', ''),
+                'charges' => number_format($charges, 2, '.', ''),
+                'amount_receivable' => number_format($amountReceivable, 2, '.', ''),
                 'total_repayment' => number_format((float) $this->calc_total_repayment, 2, '.', ''),
             ];
         } elseif ($this->relationLoaded('product') && $this->product && $this->requested_amount && $this->duration_months) {
@@ -47,6 +53,9 @@ class LoanApplicationResource extends JsonResource
                 ? number_format((float) $this->requested_amount + (float) $breakdown['interest'], 2, '.', '')
                 : null,
             'amount_receivable' => $breakdown['amount_receivable'] ?? null,
+            'security_amount' => $breakdown['security_amount'] ?? null,
+            'security_deduction' => $breakdown['security_deduction'] ?? null,
+            'security_credit_applied' => $breakdown['security_credit_applied'] ?? null,
             'recommended_amount' => $this->recommended_amount,
             'duration_months' => $this->duration_months,
             'recommended_duration_months' => $this->recommended_duration_months,

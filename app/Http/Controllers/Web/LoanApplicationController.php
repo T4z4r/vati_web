@@ -230,7 +230,7 @@ class LoanApplicationController extends Controller
     public function show(LoanApplication $loanApplication, LoanCalculatorService $calculator)
     {
         $loanApplication->load([
-            'member.kyc', 'member.nominees', 'member.familyMembers', 'member.assets.assetType',
+            'member.kyc', 'member.nominees', 'member.familyMembers', 'member.securityAccount', 'member.assets.assetType',
             'member.branch.area.region', 'member.group.loanOfficer', 'member.activeGroupMembership',
             'product', 'group.loanOfficer', 'branch.area.region', 'assessment', 'utilizations',
             'approvals.user', 'groupWitnesses.member', 'loan.disbursement', 'term', 'guarantors',
@@ -238,7 +238,14 @@ class LoanApplicationController extends Controller
         ]);
         $used = $loanApplication->groupWitnesses->pluck('member_id')->push($loanApplication->member_id);
         $eligible = $loanApplication->group->members()->where('status', 'active')->whereNotIn('id', $used)->whereHas('activeGroupMembership', fn ($q) => $q->where('group_id', $loanApplication->group_id))->orderBy('first_name')->get();
-        $figures = $calculator->calculate($loanApplication->product, (float) $loanApplication->requested_amount, (int) $loanApplication->duration_months);
+        $securityCredit = (float) ($loanApplication->member?->securityAccount?->balance ?? 0);
+        $figures = $calculator->calculate($loanApplication->product, (float) $loanApplication->requested_amount, (int) $loanApplication->duration_months, $securityCredit);
+        if ($loanApplication->loan) {
+            $figures['security_amount'] = (float) ($loanApplication->loan->calc_security_amount ?? $loanApplication->calc_security_amount ?? $figures['security_amount']);
+            $figures['security_deduction'] = (float) $loanApplication->loan->security_deduction;
+            $figures['security_credit_applied'] = max(0, $figures['security_amount'] - $figures['security_deduction']);
+            $figures['amount_receivable'] = (float) ($loanApplication->loan->calc_amount_receivable ?? $loanApplication->calc_amount_receivable ?? $figures['amount_receivable']);
+        }
         $installmentCount = $figures['installment_count'];
 
         return view('admin.loan-applications.show', [
@@ -350,7 +357,7 @@ class LoanApplicationController extends Controller
     private function formData(Request $request, LoanApplication $application, int $selectedMember): array
     {
         $members = Member::with([
-            'branch.area.region', 'group.loanOfficer', 'kyc', 'activeGroupMembership',
+            'branch.area.region', 'group.loanOfficer', 'kyc', 'activeGroupMembership', 'securityAccount',
             'familyMembers', 'assets.assetType', 'nominees',
             'loans' => fn ($query) => $query->whereIn('status', ['pending_disbursement', 'active', 'overdue'])->latest(),
         ])->where('status', 'active')->whereHas('activeGroupMembership')->when($this->branchId($request), fn ($q, $id) => $q->where('branch_id', $id))->orderBy('first_name')->get();
@@ -424,6 +431,7 @@ class LoanApplicationController extends Controller
                 'house_roof_type' => $member->kyc?->house_roof_type,
                 'house_fence_type' => $member->kyc?->house_fence_type,
                 'current_loan_balance' => $member->loans->sum('total_balance'),
+                'security_balance' => (float) ($member->securityAccount?->balance ?? 0),
                 'family_members_count' => $member->familyMembers->count(),
                 'assets_count' => $member->assets->count(),
                 'nominees_count' => $member->nominees->count(),

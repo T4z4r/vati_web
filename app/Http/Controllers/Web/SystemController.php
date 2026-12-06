@@ -8,6 +8,7 @@ use App\Models\Branch;
 use App\Models\SystemSetting;
 use App\Services\DataPurgeService;
 use App\Services\PaymentService;
+use App\Services\SecurityDeductionCorrectionService;
 use App\Services\SystemInfoService;
 use App\Services\VatCorrectionService;
 use Carbon\Carbon;
@@ -21,7 +22,8 @@ class SystemController extends Controller
     public function __construct(
         private SystemInfoService $infoService,
         private DataPurgeService $purgeService,
-        private VatCorrectionService $vatCorrectionService
+        private VatCorrectionService $vatCorrectionService,
+        private SecurityDeductionCorrectionService $securityDeductionCorrectionService
     ) {}
 
     public function overview()
@@ -289,6 +291,41 @@ class SystemController extends Controller
         } catch (\DomainException $e) {
             return redirect()->route('admin.system.data')->with('error', $e->getMessage());
         }
+    }
+
+    public function securityCreditCorrectPreview(Request $request)
+    {
+        $request->validate([
+            'branch_id' => 'nullable|integer|exists:branches,id',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->securityDeductionCorrectionService->estimate($request->integer('branch_id') ?: null),
+        ]);
+    }
+
+    public function securityCreditCorrect(Request $request)
+    {
+        $request->validate([
+            'branch_id' => 'nullable|integer|exists:branches,id',
+            'confirmation_phrase' => 'required|same:expected_phrase',
+            'expected_phrase' => 'required',
+        ]);
+
+        $result = $this->securityDeductionCorrectionService->correct($request->integer('branch_id') ?: null);
+
+        activity()
+            ->causedBy($request->user())
+            ->withProperties([
+                'branch_id' => $request->integer('branch_id') ?: null,
+                'applications' => $result['applications'],
+                'loans' => $result['loans'],
+                'security_credit_applied' => $result['security_credit_applied'],
+            ])
+            ->log('Existing loan application security deductions corrected');
+
+        return redirect()->route('admin.system.data')->with('success', $result['message']);
     }
 
     public function markRepaymentsCompletedPreview(Request $request, PaymentService $payments)

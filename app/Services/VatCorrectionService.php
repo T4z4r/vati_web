@@ -25,9 +25,15 @@ class VatCorrectionService
         $processingFee = round($principal * ((float) $product->processing_fee_percentage / 100), 2);
         $insuranceFee = round($principal * ((float) $product->insurance_percentage / 100), 2);
         $vat = round($principal * ((float) $product->vat_percentage / 100), 2);
-        $security = round($principal * ((float) $product->security_percentage / 100), 2);
+        $requiredSecurity = round($principal * ((float) $product->security_percentage / 100), 2);
+        $securityDeduction = $loan->calc_amount_receivable === null
+            ? $requiredSecurity
+            : max(0, round($principal
+                - (float) ($loan->calc_charges ?? $loan->total_fees_and_vat ?? 0)
+                - (float) $loan->calc_amount_receivable, 2));
+        $securityDeduction = min($requiredSecurity, $securityDeduction);
         $charges = round($processingFee + $insuranceFee + $vat, 2);
-        $receivable = round($principal - $security - $charges, 2);
+        $receivable = round($principal - $securityDeduction - $charges, 2);
         $count = max(1, (int) $loan->number_of_installments);
         $totalRepayment = round((float) $loan->total_repayment, 2);
         $application = $loan->application;
@@ -45,7 +51,8 @@ class VatCorrectionService
             'processing_fee' => $processingFee,
             'insurance_fee' => $insuranceFee,
             'vat' => $vat,
-            'security_amount' => $security,
+            'security_amount' => $requiredSecurity,
+            'security_deduction' => $securityDeduction,
             'charges' => $charges,
             'amount_receivable' => $receivable,
             'installment_amount' => $installmentAmount,
@@ -60,7 +67,21 @@ class VatCorrectionService
         $amount = (float) ($application->recommended_amount ?: $application->requested_amount);
         $duration = (int) ($application->recommended_duration_months ?: $application->duration_months);
 
-        return $this->calculator->calculate($application->product, $amount, $duration);
+        $figures = $this->calculator->calculate($application->product, $amount, $duration);
+        $requiredSecurity = round($amount * ((float) $application->product->security_percentage / 100), 2);
+        $securityDeduction = $application->calc_amount_receivable === null
+            ? (float) ($application->calc_security_amount ?? $requiredSecurity)
+            : max(0, round((float) $application->requested_amount
+                - (float) ($application->calc_charges ?? ((float) ($application->calc_processing_fee ?? 0)
+                    + (float) ($application->calc_insurance_fee ?? 0)
+                    + (float) ($application->calc_vat ?? 0)))
+                - (float) $application->calc_amount_receivable, 2));
+        $figures['security_amount'] = $requiredSecurity;
+        $figures['security_deduction'] = min($requiredSecurity, $securityDeduction);
+        $figures['security_credit_applied'] = max(0, $requiredSecurity - $figures['security_deduction']);
+        $figures['amount_receivable'] = round($amount - $figures['security_deduction'] - $figures['charges'], 2);
+
+        return $figures;
     }
 
     /**

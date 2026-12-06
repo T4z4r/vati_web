@@ -15,9 +15,24 @@ class Loan extends Model
 
     public function getAmountReceivableAttribute(): string
     {
+        if ($this->calc_amount_receivable !== null) {
+            return number_format((float) $this->calc_amount_receivable, 2, '.', '');
+        }
+
         return number_format(round((float) $this->principal_amount
             - (float) ($this->calc_security_amount ?? 0)
             - (float) ($this->calc_charges ?? $this->total_fees_and_vat ?? 0), 2), 2, '.', '');
+    }
+
+    public function getSecurityDeductionAttribute(): string
+    {
+        if ($this->calc_amount_receivable !== null) {
+            $charges = (float) ($this->calc_charges ?? $this->total_fees_and_vat ?? 0);
+
+            return number_format(max(0, round((float) $this->principal_amount - $charges - (float) $this->calc_amount_receivable, 2)), 2, '.', '');
+        }
+
+        return number_format((float) ($this->calc_security_amount ?? 0), 2, '.', '');
     }
 
     public function getEffectiveStatusAttribute(): LoanStatus
