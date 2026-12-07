@@ -16,9 +16,9 @@ return new class extends Migration
             $table->timestamps();
         });
         DB::table('system_settings')->insertOrIgnore([
-            'key' => 'forward_holiday_repayments', 'value' => '0', 'type' => 'boolean',
+            'key' => 'forward_holiday_repayments', 'value' => '1', 'type' => 'boolean',
             'group' => 'business_rules',
-            'description' => 'Move repayments falling on holidays to the same weekday in the following week.',
+            'description' => 'Automatically skip public holidays and add TZS 2,500 interest per skipped holiday.',
         ]);
     }
 

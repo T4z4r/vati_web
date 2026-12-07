@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Loan;
 use App\Models\SystemSetting;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 class RepaymentScheduleService
@@ -87,8 +88,15 @@ class RepaymentScheduleService
 
     private function applyHolidays(Loan $loan): void
     {
-        if (SystemSetting::get('forward_holiday_repayments', false)) {
-            app(HolidayScheduleService::class)->correct($loan);
+        if (SystemSetting::get('forward_holiday_repayments', true)) {
+            $holidays = app(HolidayScheduleService::class);
+            $dates = $loan->installments()->orderBy('installment_number')->pluck('due_date');
+            if ($dates->isNotEmpty()) {
+                foreach (range(CarbonImmutable::parse($dates->min())->year, CarbonImmutable::parse($dates->max())->year + 1) as $year) {
+                    $holidays->importTanzania($year);
+                }
+            }
+            $holidays->correct($loan);
         }
     }
 }

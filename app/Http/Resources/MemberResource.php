@@ -161,6 +161,7 @@ class MemberResource extends JsonResource
             'principal_amount' => $this->money($loan->principal_amount),
             'adjusted_principal_amount' => $this->money($loan->adjusted_principal_amount ?? $loan->principal_amount),
             'interest_amount' => $this->money($loan->interest_amount),
+            'holiday_interest_amount' => $this->money($loan->holiday_interest_amount ?? 0),
             'total_repayment' => $this->money($loan->total_repayment),
             'security_amount' => $this->money($loan->calc_security_amount ?? 0),
             'security_deduction' => $this->money($loan->security_deduction),

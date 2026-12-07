@@ -32,6 +32,13 @@
                 {{ number_format($loan->installment_amount) }}</strong><em>{{ $loan->number_of_installments }}
                 {{ __('installments') }}</em></div>
     </div>
+    <h2 class="section-title">{{ __('Interest') }}</h2>
+    <table class="detail-table">
+        <tbody>
+            <tr><th>{{ __('Total interest') }}</th><td class="money">TZS {{ number_format((float) $loan->interest_amount, 2) }}</td></tr>
+            <tr><th>{{ __('Holiday interest added') }}</th><td class="money">TZS {{ number_format((float) ($loan->holiday_interest_amount ?? 0), 2) }}</td></tr>
+        </tbody>
+    </table>
     <h2 class="section-title">{{ __('Fees and charges') }}</h2>
     <table class="detail-table">
         <tbody>

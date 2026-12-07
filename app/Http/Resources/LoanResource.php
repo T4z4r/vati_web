@@ -17,6 +17,7 @@ class LoanResource extends JsonResource
         $breakdown = [
             'principal' => number_format((float) $this->principal_amount, 2, '.', ''),
             'interest' => number_format((float) $this->interest_amount, 2, '.', ''),
+            'holiday_interest_added' => number_format((float) ($this->holiday_interest_amount ?? 0), 2, '.', ''),
             'processing_fee' => number_format((float) $this->processing_fee, 2, '.', ''),
             'insurance_fee' => number_format((float) ($this->calc_insurance_fee ?? 0), 2, '.', ''),
             'vat' => number_format((float) ($this->calc_vat ?? 0), 2, '.', ''),
@@ -41,6 +42,7 @@ class LoanResource extends JsonResource
             'principal_amount' => $this->principal_amount,
             'adjusted_principal_amount' => $this->adjusted_principal_amount,
             'interest_amount' => $this->interest_amount,
+            'holiday_interest_amount' => number_format((float) ($this->holiday_interest_amount ?? 0), 2, '.', ''),
             'principal_plus_interest' => number_format(round((float) $this->principal_amount + (float) $this->interest_amount, 2), 2, '.', ''),
             'total_repayment' => $this->total_repayment,
             'principal_balance' => $this->principal_balance,

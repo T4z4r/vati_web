@@ -16,12 +16,13 @@ class HolidayController extends Controller
         return view('admin.system.holidays', ['holidays' => Holiday::orderBy('date')->get()]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, HolidayScheduleService $service)
     {
         $data = $request->validate(['date' => 'required|date_format:Y-m-d', 'name' => 'required|string|max:255']);
         Holiday::updateOrCreate(['date' => $data['date']], ['name' => $data['name']]);
+        $count = $this->correctSchedules($data['date'], $data['date'], $service);
 
-        return back()->with('success', 'Holiday saved.');
+        return back()->with('success', "Holiday saved. {$count} repayment dates corrected; holiday interest was applied where needed.");
     }
 
     public function destroy(Holiday $holiday)
@@ -35,8 +36,9 @@ class HolidayController extends Controller
     {
         $data = $request->validate(['year' => 'required|integer|min:2000|max:2100']);
         $service->importTanzania($data['year']);
+        $count = $this->correctSchedules("{$data['year']}-01-01", "{$data['year']}-12-31", $service);
 
-        return back()->with('success', 'Tanzania holidays added. Enter confirmed Eid and Maulid dates separately.');
+        return back()->with('success', "Tanzania holidays added. {$count} repayment dates corrected; holiday interest was applied where needed. Enter confirmed Eid and Maulid dates separately.");
     }
 
     public function correct(Request $request, HolidayScheduleService $service)
@@ -45,16 +47,23 @@ class HolidayController extends Controller
             'from' => 'required|date_format:Y-m-d', 'to' => 'required|date_format:Y-m-d|after_or_equal:from',
             'include_paid' => 'nullable|boolean',
         ]);
-        $count = 0;
-        Loan::whereHas('installments', fn ($q) => $q->whereDate('due_date', '>=', $data['from'])->whereDate('due_date', '<=', $data['to'])
-            ->whereIn(DB::raw('DATE(due_date)'), Holiday::select('date')))
-            ->chunkById(100, function ($loans) use ($service, $request, &$count) {
-                foreach ($loans as $loan) {
-                    $count += $service->correct($loan, $request->boolean('include_paid'));
-                }
-            });
+        $count = $this->correctSchedules($data['from'], $data['to'], $service, $request->boolean('include_paid'));
         activity()->causedBy($request->user())->withProperties($data + ['changed_installments' => $count])->log('Holiday repayment dates corrected');
 
         return back()->with('success', "$count installment dates corrected. Payment records preserved.");
+    }
+
+    private function correctSchedules(string $from, string $to, HolidayScheduleService $service, bool $includePaid = false): int
+    {
+        $count = 0;
+        Loan::whereHas('installments', fn ($q) => $q->whereDate('due_date', '>=', $from)->whereDate('due_date', '<=', $to)
+            ->whereIn(DB::raw('DATE(due_date)'), Holiday::select('date')))
+            ->chunkById(100, function ($loans) use ($service, $includePaid, &$count) {
+                foreach ($loans as $loan) {
+                    $count += $service->correct($loan, $includePaid);
+                }
+            });
+
+        return $count;
     }
 }

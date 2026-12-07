@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 
 class HolidayScheduleService
 {
+    private const INTEREST_PER_HOLIDAY = 2500.00;
+
     public function forward(CarbonInterface $date, array $holidays): CarbonImmutable
     {
         $date = CarbonImmutable::parse($date->toDateString());
@@ -27,19 +29,30 @@ class HolidayScheduleService
             $holidays = Holiday::pluck('name', 'date')->all();
             $previous = null;
             $changed = 0;
+            $chargeableHolidays = [];
             foreach ($loan->installments()->orderBy('installment_number')->lockForUpdate()->get() as $installment) {
                 $date = CarbonImmutable::parse($installment->due_date);
-                if ($includePaid || (float) $installment->total_paid <= 0 && ! in_array($installment->status, ['paid', 'waived'])) {
+                $unpaid = (float) $installment->total_due - (float) $installment->total_paid - (float) $installment->interest_exemption > 0.009
+                    && ! in_array($installment->status, ['paid', 'waived']);
+                if ($includePaid || $unpaid) {
                     while ($previous && $date->lte($previous)) {
                         $date = $date->addWeek();
                     }
-                    $date = $this->forward($date, $holidays);
+                    while (isset($holidays[$date->toDateString()])) {
+                        if ($unpaid) {
+                            $chargeableHolidays[$date->toDateString()] = true;
+                        }
+                        $date = $date->addWeek();
+                    }
                     if (! $date->isSameDay($installment->due_date)) {
                         $installment->update(['due_date' => $date]);
                         $changed++;
                     }
                 }
                 $previous = $date;
+            }
+            if ($chargeableHolidays) {
+                $this->addHolidayInterest($loan, count($chargeableHolidays) * self::INTEREST_PER_HOLIDAY);
             }
             if ($changed) {
                 $loan->update([
@@ -50,6 +63,49 @@ class HolidayScheduleService
 
             return $changed;
         });
+    }
+
+    private function addHolidayInterest(Loan $loan, float $amount): void
+    {
+        $installments = $loan->installments()->orderBy('installment_number')->lockForUpdate()->get();
+        $unpaid = $installments->filter(fn ($installment) =>
+            ! in_array($installment->status, ['paid', 'waived'])
+            && (float) $installment->total_due - (float) $installment->total_paid - (float) $installment->interest_exemption > 0.009
+        )->values();
+
+        if ($unpaid->isEmpty()) {
+            return;
+        }
+
+        $loan->interest_amount = round((float) $loan->interest_amount + $amount, 2);
+        $loan->interest_balance = round((float) $loan->interest_balance + $amount, 2);
+        $loan->total_repayment = round((float) $loan->total_repayment + $amount, 2);
+        $loan->total_balance = round((float) $loan->total_balance + $amount, 2);
+        $loan->holiday_interest_amount = round((float) ($loan->holiday_interest_amount ?? 0) + $amount, 2);
+        if ((int) $loan->number_of_installments > 0) {
+            $loan->installment_amount = round((float) $loan->total_repayment / (int) $loan->number_of_installments, 2);
+        }
+        $loan->save();
+
+        $remainingCents = (int) round($amount * 100);
+        $baseShare = intdiv($remainingCents, $unpaid->count());
+        $extraCents = $remainingCents % $unpaid->count();
+        $sharesById = [];
+        foreach ($unpaid as $index => $installment) {
+            $shareCents = $baseShare + ($index < $extraCents ? 1 : 0);
+            $share = $shareCents / 100;
+            $sharesById[$installment->id] = $share;
+            $installment->interest_due = round((float) $installment->interest_due + $share, 2);
+            $installment->total_due = round((float) $installment->total_due + $share, 2);
+            $installment->save();
+        }
+
+        $remainingInterest = round($amount, 2);
+        foreach ($installments as $installment) {
+            $remainingInterest = max(0, round($remainingInterest - ($sharesById[$installment->id] ?? 0), 2));
+            $installment->outstanding_balance = max(0, round((float) $installment->outstanding_balance + $remainingInterest, 2));
+            $installment->save();
+        }
     }
 
     public function importTanzania(int $year): void

@@ -2,13 +2,13 @@
 @section('title', __('Repayment holidays'))
 @section('content')
 <div class="page-head"><div><h1>{{ __('Repayment holidays') }}</h1>
-<p>{{ __('Holiday repayments move seven days forward, repeating if necessary. Later installments move forward to prevent overlapping dates.') }}</p>
+<p>{{ __('Repayments falling on public holidays are moved forward by seven days, repeating if necessary. TZS 2,500 is added to loan interest for each skipped holiday. Later installments move forward to prevent overlapping dates.') }}</p>
 <a href="{{ route('admin.system.settings') }}">{{ __('System Settings') }}</a></div></div>
 @if($errors->any())<div class="card card-body">{{ $errors->first() }}</div>@endif
 <form class="card card-body" method="POST" action="{{ route('admin.system.holidays.import') }}">
 @csrf
 <h2>{{ __('Add Tanzania holidays') }}</h2>
-<p>{{ __('Adds fixed public holidays, Good Friday and Easter Monday. Add confirmed Eid, Maulid and specially declared holidays below. Existing dates are preserved.') }}</p>
+<p>{{ __('Adds fixed public holidays, Good Friday and Easter Monday. Add the officially confirmed dates for Eid al-Fitr, Eid al-Hajj, Maulid and specially declared holidays below. Existing dates are preserved.') }}</p>
 <label>{{ __('Year') }}<input type="number" name="year" min="2000" max="2100" value="{{ now()->year }}" required></label>
 <button class="btn btn-primary">{{ __('Add Tanzania holidays') }}</button>
 </form>
