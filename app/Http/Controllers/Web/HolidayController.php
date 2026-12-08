@@ -8,6 +8,7 @@ use App\Models\HolidayRepaymentAdjustment;
 use App\Models\LoanInstallment;
 use App\Models\Loan;
 use App\Services\HolidayScheduleService;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -66,6 +67,38 @@ class HolidayController extends Controller
         return back()->with('success', "Tanzania holidays added. {$count} repayment dates corrected; holiday interest was applied where needed. Enter confirmed Eid and Maulid dates separately.");
     }
 
+    public function confirmAll(Request $request, HolidayScheduleService $service)
+    {
+        $unpaidDisbursedInstallments = LoanInstallment::query()
+            ->whereHas('loan.disbursement')
+            ->whereNotIn('status', ['paid', 'waived'])
+            ->whereRaw('total_due - total_paid - interest_exemption > 0');
+        $firstDueDate = (clone $unpaidDisbursedInstallments)->min('due_date');
+        $lastDueDate = (clone $unpaidDisbursedInstallments)->max('due_date');
+
+        if (! $firstDueDate || ! $lastDueDate) {
+            return back()->with('success', 'There are no unpaid disbursed-loan installments to update.');
+        }
+
+        $firstDueDate = CarbonImmutable::parse($firstDueDate)->toDateString();
+        $lastDueDate = CarbonImmutable::parse($lastDueDate)->toDateString();
+        $firstYear = CarbonImmutable::parse($firstDueDate)->year;
+        $lastYear = CarbonImmutable::parse($lastDueDate)->year;
+        foreach (range($firstYear, $lastYear + 1) as $year) {
+            $service->importTanzania($year);
+        }
+
+        $count = $this->correctSchedules($firstDueDate, $lastDueDate, $service, false, true);
+        activity()->causedBy($request->user())->withProperties([
+            'from' => $firstDueDate,
+            'to' => $lastDueDate,
+            'holiday_years' => range($firstYear, $lastYear + 1),
+            'changed_installments' => $count,
+        ])->log('All fixed holidays confirmed and disbursed repayment schedules corrected');
+
+        return back()->with('success', "Fixed public holidays and Easter were confirmed for disbursed-loan schedules. {$count} installment dates corrected; TZS 2,500 interest was applied per affected holiday date.");
+    }
+
     public function correct(Request $request, HolidayScheduleService $service)
     {
         $data = $request->validate([
@@ -78,11 +111,15 @@ class HolidayController extends Controller
         return back()->with('success', "$count installment dates corrected. Payment records preserved.");
     }
 
-    private function correctSchedules(string $from, string $to, HolidayScheduleService $service, bool $includePaid = false): int
+    private function correctSchedules(string $from, string $to, HolidayScheduleService $service, bool $includePaid = false, bool $disbursedOnly = false): int
     {
         $count = 0;
-        Loan::whereHas('installments', fn ($q) => $q->whereDate('due_date', '>=', $from)->whereDate('due_date', '<=', $to)
-            ->whereIn(DB::raw('DATE(due_date)'), Holiday::select('date')))
+        $loans = Loan::whereHas('installments', fn ($q) => $q->whereDate('due_date', '>=', $from)->whereDate('due_date', '<=', $to)
+            ->whereIn(DB::raw('DATE(due_date)'), Holiday::select('date')));
+        if ($disbursedOnly) {
+            $loans->whereHas('disbursement');
+        }
+        $loans
             ->chunkById(100, function ($loans) use ($service, $includePaid, &$count) {
                 foreach ($loans as $loan) {
                     $count += $service->correct($loan, $includePaid);

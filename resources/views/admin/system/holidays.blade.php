@@ -9,6 +9,7 @@
     </div>
     <div class="head-actions">
         <button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#importHolidaysModal">{{ __('Import holidays') }}</button>
+        <button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#confirmAllHolidaysModal">{{ __('Confirm all holiday dates') }}</button>
         <button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#viewExpectedRepaymentsModal">{{ __('View expected repayments') }}</button>
         <button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#correctHolidaySchedulesModal">{{ __('Correct schedules') }}</button>
         <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#addHolidayModal">{{ __('Add holiday') }}</button>
@@ -17,6 +18,20 @@
 
 @if(session('success'))<div class="card card-body">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="card card-body">{{ $errors->first() }}</div>@endif
+
+<div class="modal fade" id="confirmAllHolidaysModal" tabindex="-1" aria-labelledby="confirmAllHolidaysTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form method="POST" action="{{ route('admin.system.holidays.confirm-all') }}">
+            @csrf
+            <div class="modal-header"><h2 class="modal-title" id="confirmAllHolidaysTitle">{{ __('Confirm all holiday dates') }}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <p>{{ __('This imports fixed public holidays and Easter for every year covered by unpaid disbursed-loan schedules, then corrects matching installments. Each affected holiday date adds TZS 2,500 to the loan interest.') }}</p>
+                <p class="muted">{{ __('Enter confirmed Eid, Maulid and specially declared holiday dates separately. Paid installments are left unchanged.') }}</p>
+            </div>
+            <div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">{{ __('Cancel') }}</button><button class="btn btn-primary">{{ __('Confirm and update schedules') }}</button></div>
+        </form>
+    </div></div>
+</div>
 
 <div class="card card-body">
     <h2>{{ __('Holiday calendar') }}</h2>

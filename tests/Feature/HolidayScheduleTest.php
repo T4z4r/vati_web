@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Area;
 use App\Models\Branch;
 use App\Models\Holiday;
+use App\Models\HolidayRepaymentAdjustment;
 use App\Models\Loan;
 use App\Models\LoanApplication;
 use App\Models\LoanProduct;
@@ -97,12 +98,12 @@ class HolidayScheduleTest extends TestCase
         $payment = app(PaymentService::class)->post($loan, $fixtures['user'], 50000, ['payment_method' => 'cash']);
         $paymentBefore = $payment->fresh()->getAttributes();
         $allocationBefore = $payment->allocations()->first()->getAttributes();
-        Holiday::create(['date' => '2026-10-14', 'name' => 'Nyerere Day']);
+        Holiday::firstOrCreate(['date' => '2026-10-14'], ['name' => 'Nyerere Day']);
         Holiday::create(['date' => '2026-10-21', 'name' => 'Special holiday']);
         $service = app(HolidayScheduleService::class);
         $this->assertSame(2, $service->correct($loan, true));
         $this->assertSame('2026-10-28', $first->fresh()->due_date->toDateString());
-        $this->assertSame('paid', $first->fresh()->status);
+        $this->assertSame('partially_paid', $first->fresh()->status);
         $this->assertEquals(50000, $first->fresh()->total_paid);
         $this->assertSame('2026-11-04', $loan->fresh()->maturity_date->toDateString());
         $this->assertSame(0, $service->correct($loan, true));
@@ -118,9 +119,17 @@ class HolidayScheduleTest extends TestCase
         app(RepaymentScheduleService::class)->generate($loan, Carbon::parse('2026-10-14'));
         $first = $loan->installments()->orderBy('installment_number')->first();
         $this->assertSame('2026-10-21', $first->due_date->toDateString());
+        $this->assertEquals(2500, (float) $loan->fresh()->holiday_interest_amount);
+        $this->assertEquals(2500, (float) $loan->fresh()->interest_amount);
+        $this->assertEquals(102500, (float) $loan->fresh()->total_repayment);
+        $this->assertTrue(HolidayRepaymentAdjustment::where('loan_id', $loan->id)
+            ->whereDate('holiday_date', '2026-10-14')
+            ->where('interest_added', 2500)
+            ->exists());
         $first->update(['due_date' => '2026-10-14', 'total_paid' => 50000, 'status' => 'paid']);
         $this->assertSame(0, app(HolidayScheduleService::class)->correct($loan));
         $this->assertSame('2026-10-14', $first->fresh()->due_date->toDateString());
+        $this->assertEquals(2500, (float) $loan->fresh()->holiday_interest_amount);
     }
 
     public function test_import_is_repeatable_and_includes_easter(): void
@@ -140,11 +149,39 @@ class HolidayScheduleTest extends TestCase
         $fixtures['user']->assignRole('super_admin');
         $loan = $this->loan($fixtures, 'HOL-WEB');
         app(RepaymentScheduleService::class)->generate($loan, Carbon::parse('2026-10-14'));
-        Holiday::create(['date' => '2026-10-14', 'name' => 'Nyerere Day']);
+        Holiday::firstOrCreate(['date' => '2026-10-14'], ['name' => 'Nyerere Day']);
         $this->actingAs($fixtures['user'])->post(route('admin.system.holidays.correct'), [
             'from' => '2026-10-14', 'to' => '2026-10-14', 'include_paid' => '1',
         ])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('2026-10-21', $loan->installments()->orderBy('installment_number')->first()->due_date->toDateString());
         $this->get(route('admin.system.holidays.index'))->assertOk();
+    }
+
+    public function test_confirm_all_holidays_updates_existing_disbursed_loans(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $fixtures = $this->fixtures('HOLCONF');
+        $fixtures['user']->assignRole('super_admin');
+        $loan = $this->loan($fixtures, 'HOL-CONFIRM');
+        SystemSetting::set('forward_holiday_repayments', '0');
+        app(RepaymentScheduleService::class)->generate($loan, Carbon::parse('2026-10-14'));
+        $loan->disbursement()->create([
+            'amount' => 90000,
+            'method' => 'cash',
+            'disbursed_at' => '2026-10-07 12:00:00',
+            'processed_by' => $fixtures['user']->id,
+            'approved_by' => $fixtures['user']->id,
+            'status' => 'completed',
+        ]);
+
+        $this->actingAs($fixtures['user'])
+            ->post(route('admin.system.holidays.confirm-all'))
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $first = $loan->installments()->orderBy('installment_number')->first();
+        $this->assertSame('2026-10-21', $first->fresh()->due_date->toDateString());
+        $this->assertEquals(2500, (float) $loan->fresh()->holiday_interest_amount);
+        $this->assertDatabaseHas('holidays', ['date' => '2026-10-14', 'name' => 'Nyerere Day']);
     }
 }
