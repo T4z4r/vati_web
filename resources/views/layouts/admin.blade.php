@@ -95,6 +95,9 @@
                 <a class="{{ request()->routeIs('admin.system.audit') ? 'active' : '' }}"
                     href="{{ route('admin.system.audit') }}"><span class="ph ph-clock-counter-clockwise nav-icon"
                         aria-hidden="true"></span> {{ __('Audit Trail') }}</a>
+                <a class="{{ request()->routeIs('admin.system.holidays.*') ? 'active' : '' }}"
+                    href="{{ route('admin.system.holidays.index') }}"><span class="ph ph-calendar-blank nav-icon"
+                        aria-hidden="true"></span> {{ __('Holidays') }}</a>
                 <a class="{{ request()->routeIs('admin.system.settings') ? 'active' : '' }}"
                     href="{{ route('admin.system.settings') }}"><span class="ph ph-gear nav-icon"
                         aria-hidden="true"></span> {{ __('System Settings') }}</a>
