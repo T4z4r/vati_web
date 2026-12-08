@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Holiday;
+use App\Models\HolidayRepaymentAdjustment;
 use App\Models\Loan;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -29,19 +30,22 @@ class HolidayScheduleService
             $holidays = Holiday::pluck('name', 'date')->all();
             $previous = null;
             $changed = 0;
-            $chargeableHolidays = [];
+            $holidayImpacts = [];
             foreach ($loan->installments()->orderBy('installment_number')->lockForUpdate()->get() as $installment) {
-                $date = CarbonImmutable::parse($installment->due_date);
+                $originalDueDate = CarbonImmutable::parse($installment->due_date);
+                $date = $originalDueDate;
                 $unpaid = (float) $installment->total_due - (float) $installment->total_paid - (float) $installment->interest_exemption > 0.009
                     && ! in_array($installment->status, ['paid', 'waived']);
+                $impactedHolidayDates = [];
                 if ($includePaid || $unpaid) {
                     while ($previous && $date->lte($previous)) {
+                        if (isset($holidays[$date->toDateString()])) {
+                            $impactedHolidayDates[] = $date->toDateString();
+                        }
                         $date = $date->addWeek();
                     }
                     while (isset($holidays[$date->toDateString()])) {
-                        if ($unpaid) {
-                            $chargeableHolidays[$date->toDateString()] = true;
-                        }
+                        $impactedHolidayDates[] = $date->toDateString();
                         $date = $date->addWeek();
                     }
                     if (! $date->isSameDay($installment->due_date)) {
@@ -49,10 +53,46 @@ class HolidayScheduleService
                         $changed++;
                     }
                 }
+                foreach ($impactedHolidayDates as $holidayDate) {
+                    $holidayImpacts[$holidayDate][] = [
+                        'installment' => $installment,
+                        'original_due_date' => $originalDueDate->toDateString(),
+                        'rescheduled_due_date' => $date->toDateString(),
+                        'expected_amount' => max(0, round((float) $installment->total_due - (float) $installment->total_paid - (float) $installment->interest_exemption, 2)),
+                        'chargeable' => $unpaid,
+                    ];
+                }
                 $previous = $date;
             }
-            if ($chargeableHolidays) {
-                $this->addHolidayInterest($loan, count($chargeableHolidays) * self::INTEREST_PER_HOLIDAY);
+            $interestToAdd = 0;
+            foreach ($holidayImpacts as $holidayDate => $impacts) {
+                $chargeable = collect($impacts)->contains(fn ($impact) => $impact['chargeable']);
+                $alreadyCharged = HolidayRepaymentAdjustment::where('loan_id', $loan->id)
+                    ->whereDate('holiday_date', $holidayDate)
+                    ->where('interest_added', '>', 0)
+                    ->exists();
+                $interestAdded = $chargeable && ! $alreadyCharged ? self::INTEREST_PER_HOLIDAY : 0;
+                $feeAssigned = false;
+                foreach ($impacts as $impact) {
+                    $record = HolidayRepaymentAdjustment::firstOrCreate(
+                        ['loan_installment_id' => $impact['installment']->id, 'holiday_date' => $holidayDate],
+                        [
+                            'loan_id' => $loan->id,
+                            'holiday_name' => $holidays[$holidayDate],
+                            'original_due_date' => $impact['original_due_date'],
+                            'rescheduled_due_date' => $impact['rescheduled_due_date'],
+                            'expected_amount' => $impact['expected_amount'],
+                            'interest_added' => $feeAssigned ? 0 : $interestAdded,
+                        ]
+                    );
+                    if ($record->wasRecentlyCreated && (float) $record->interest_added > 0) {
+                        $interestToAdd += (float) $record->interest_added;
+                        $feeAssigned = true;
+                    }
+                }
+            }
+            if ($interestToAdd > 0) {
+                $this->addHolidayInterest($loan, $interestToAdd);
             }
             if ($changed) {
                 $loan->update([

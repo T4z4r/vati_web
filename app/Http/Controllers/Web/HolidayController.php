@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Holiday;
+use App\Models\HolidayRepaymentAdjustment;
+use App\Models\LoanInstallment;
 use App\Models\Loan;
 use App\Services\HolidayScheduleService;
 use Illuminate\Http\Request;
@@ -13,7 +15,30 @@ class HolidayController extends Controller
 {
     public function index()
     {
-        return view('admin.system.holidays', ['holidays' => Holiday::orderBy('date')->get()]);
+        $selectedDate = request()->query('date');
+        if ($selectedDate) {
+            request()->validate(['date' => 'required|date_format:Y-m-d']);
+        }
+        $adjustments = $selectedDate
+            ? HolidayRepaymentAdjustment::with(['loan.member', 'installment'])
+                ->whereDate('holiday_date', $selectedDate)
+                ->orderBy('loan_id')->orderBy('loan_installment_id')->get()
+            : collect();
+        $scheduledInstallments = $selectedDate
+            ? LoanInstallment::with(['loan.member'])
+                ->whereDate('due_date', $selectedDate)
+                ->whereNotIn('status', ['paid', 'waived'])
+                ->whereRaw('total_due - total_paid - interest_exemption > 0')
+                ->orderBy('loan_id')->orderBy('installment_number')->get()
+            : collect();
+
+        return view('admin.system.holidays', [
+            'holidays' => Holiday::orderBy('date')->get(),
+            'selectedDate' => $selectedDate,
+            'selectedHoliday' => $selectedDate ? Holiday::whereDate('date', $selectedDate)->first() : null,
+            'adjustments' => $adjustments,
+            'scheduledInstallments' => $scheduledInstallments,
+        ]);
     }
 
     public function store(Request $request, HolidayScheduleService $service)
