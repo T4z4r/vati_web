@@ -154,7 +154,7 @@ class LoanController extends Controller
         }
         $holidaySchedules->ensureHolidayInterestOnFinalUnpaidInstallment($loan);
 
-        return view('admin.loans.show', ['loan' => $loan->load(['member', 'product', 'group', 'application', 'installments', 'holidayRepaymentAdjustments', 'payments.allocations', 'disbursement', 'settlement', 'defaultNotices', 'clearance'])]);
+        return view('admin.loans.show', ['loan' => $loan->refresh()->load(['member', 'product', 'group', 'application', 'installments', 'holidayRepaymentAdjustments', 'payments.allocations', 'disbursement', 'settlement', 'defaultNotices', 'clearance'])]);
     }
 
     public function disburse(Request $request, Loan $loan, DisbursementService $service)

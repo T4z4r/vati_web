@@ -270,6 +270,7 @@ class HolidayScheduleService
             $scheduledInterest = (float) $installments->sum('interest_due');
             $expectedScheduledInterest = round($normalInterest + $holidayInterest, 2);
             $missingInterest = max(0, round($expectedScheduledInterest - $scheduledInterest, 2));
+            $missingScheduleTotal = max(0, round((float) $loan->total_repayment - (float) $installments->sum('total_due'), 2));
 
             $lastUnpaid = $installments->filter(fn ($installment) =>
                 ! in_array($installment->status, ['paid', 'waived'])
@@ -280,7 +281,11 @@ class HolidayScheduleService
             }
 
             $dueFromComponents = round((float) $lastUnpaid->principal_due + (float) $lastUnpaid->interest_due, 2);
-            $missingDue = max($missingInterest, round($dueFromComponents - (float) $lastUnpaid->total_due, 2));
+            $missingDue = max(
+                $missingInterest,
+                $missingScheduleTotal,
+                round($dueFromComponents - (float) $lastUnpaid->total_due, 2)
+            );
             if ($missingInterest > 0.009) {
                 $lastUnpaid->interest_due = round((float) $lastUnpaid->interest_due + $missingInterest, 2);
             }
