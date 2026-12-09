@@ -85,18 +85,20 @@
         <div class="card-body">
             <p class="muted">{{ __('Holiday interest is charged on the last unpaid repayment.') }}</p>
             <div class="table-wrap"><table>
-                <thead><tr><th>{{ __('Holiday') }}</th><th>{{ __('Installment') }}</th><th>{{ __('Expected amount') }}</th><th>{{ __('Original due date') }}</th><th>{{ __('Rescheduled date') }}</th><th>{{ __('Holiday interest added') }}</th></tr></thead>
-                <tbody>@foreach($application->loan->holidayRepaymentAdjustments as $adjustment)
+                <thead><tr><th>{{ __('Holiday') }}</th><th>{{ __('Affected installments') }}</th><th>{{ __('Expected total') }}</th><th>{{ __('Original due date(s)') }}</th><th>{{ __('Rescheduled date(s)') }}</th><th>{{ __('Holiday interest added') }}</th><th>{{ __('Charged on final repayment') }}</th></tr></thead>
+                <tbody>@foreach($application->loan->holidayRepaymentAdjustments->groupBy(fn ($adjustment) => $adjustment->holiday_date->toDateString()) as $holidayAdjustments)
+                    @php($holidayAdjustment = $holidayAdjustments->first())
                     <tr>
-                        <td>{{ $adjustment->holiday_name }} · {{ $adjustment->holiday_date->format('d M Y') }}</td>
-                        <td>{{ $adjustment->installment->installment_number }}</td>
-                        <td class="money">{{ $money($adjustment->expected_amount) }}</td>
-                        <td>{{ $adjustment->original_due_date->format('d M Y') }}</td>
-                        <td>{{ $adjustment->rescheduled_due_date->format('d M Y') }}</td>
-                        <td class="money">{{ $money($adjustment->interest_added) }}</td>
+                        <td>{{ $holidayAdjustment->holiday_name }} · {{ $holidayAdjustment->holiday_date->format('d M Y') }}</td>
+                        <td>{{ $holidayAdjustments->map(fn ($adjustment) => $adjustment->installment->installment_number)->unique()->implode(', ') }}</td>
+                        <td class="money">{{ $money($holidayAdjustments->sum('expected_amount')) }}</td>
+                        <td>{{ $holidayAdjustments->map(fn ($adjustment) => $adjustment->original_due_date->format('d M Y'))->unique()->implode(', ') }}</td>
+                        <td>{{ $holidayAdjustments->map(fn ($adjustment) => $adjustment->rescheduled_due_date->format('d M Y'))->unique()->implode(', ') }}</td>
+                        <td class="money">{{ $money($holidayAdjustments->sum('interest_added')) }}</td>
+                        <td>{{ $lastHolidayRepayment ? '#'.$lastHolidayRepayment->installment_number.' · '.$lastHolidayRepayment->due_date->format('d M Y') : '—' }}</td>
                     </tr>
                 @endforeach</tbody>
-                <tfoot><tr><th colspan="5">{{ __('Total holiday interest') }}</th><th class="money">{{ $money($application->loan->holidayRepaymentAdjustments->sum('interest_added')) }}</th></tr></tfoot>
+                <tfoot><tr><th colspan="5">{{ __('Total holiday interest') }}</th><th class="money">{{ $money($application->loan->holidayRepaymentAdjustments->sum('interest_added')) }}</th><th></th></tr></tfoot>
             </table></div>
         </div>
     </div>
