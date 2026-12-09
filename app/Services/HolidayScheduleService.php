@@ -158,27 +158,32 @@ class HolidayScheduleService
                 return;
             }
 
-            // Derive the final installment's original amount from the loan total
-            // and all other installments. This remains correct when the final
-            // installment is smaller than the regular weekly amount.
-            $otherInstallmentsDue = (float) $installments
-                ->reject(fn ($installment) => $installment->id === $lastUnpaid->id)
-                ->sum('total_due');
-            $baseDue = max(0, round((float) $loan->total_repayment - $holidayInterest - $otherInstallmentsDue, 2));
-            $alreadyOnFinalRepayment = min($holidayInterest, max(0, round((float) $lastUnpaid->total_due - $baseDue, 2)));
-            $missingInterest = round($holidayInterest - $alreadyOnFinalRepayment, 2);
-            if ($missingInterest <= 0.009) {
-                return;
+            $normalInterest = max(0, round((float) $loan->interest_amount - $holidayInterest, 2));
+            $scheduledInterest = (float) $installments->sum('interest_due');
+            $holidayInterestAlreadyScheduled = min($holidayInterest, max(0, round($scheduledInterest - $normalInterest, 2)));
+            $missingInterest = round($holidayInterest - $holidayInterestAlreadyScheduled, 2);
+            $missingDue = 0.0;
+
+            if ($missingInterest > 0.009) {
+                $lastUnpaid->interest_due = round((float) $lastUnpaid->interest_due + $missingInterest, 2);
+                $lastUnpaid->total_due = round((float) $lastUnpaid->total_due + $missingInterest, 2);
+                $missingDue = $missingInterest;
+            } else {
+                $expectedDue = round((float) $lastUnpaid->principal_due + (float) $lastUnpaid->interest_due, 2);
+                $missingDue = max(0, round($expectedDue - (float) $lastUnpaid->total_due, 2));
+                if ($missingDue > 0.009) {
+                    $lastUnpaid->total_due = round((float) $lastUnpaid->total_due + $missingDue, 2);
+                }
             }
 
-            $lastUnpaid->interest_due = round((float) $lastUnpaid->interest_due + $missingInterest, 2);
-            $lastUnpaid->total_due = round((float) $lastUnpaid->total_due + $missingInterest, 2);
-            $lastUnpaid->save();
+            if ($missingDue > 0.009) {
+                $lastUnpaid->save();
 
-            foreach ($installments as $installment) {
-                if ((int) $installment->installment_number < (int) $lastUnpaid->installment_number) {
-                    $installment->outstanding_balance = round((float) $installment->outstanding_balance + $missingInterest, 2);
-                    $installment->save();
+                foreach ($installments as $installment) {
+                    if ((int) $installment->installment_number < (int) $lastUnpaid->installment_number) {
+                        $installment->outstanding_balance = round((float) $installment->outstanding_balance + $missingDue, 2);
+                        $installment->save();
+                    }
                 }
             }
         });
