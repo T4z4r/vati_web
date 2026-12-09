@@ -74,6 +74,44 @@
     </div>
 @endif
 
+@if($application->loan)
+    @php($applicationHolidayAdjustmentsByDate = $application->loan->holidayRepaymentAdjustments->groupBy(fn ($adjustment) => $adjustment->holiday_date->toDateString()))
+    @php($applicationHolidayInterest = (float) $application->loan->holidayRepaymentAdjustments->sum('interest_added'))
+    @if($applicationHolidayAdjustmentsByDate->isNotEmpty() || $applicationHolidayInterest > 0 || (float) ($application->loan->holiday_interest_amount ?? 0) > 0)
+        <div class="card" style="margin-top:16px">
+            <div class="card-head">
+                <h2>{{ __('Holidays affecting this loan application') }}</h2>
+                <span>{{ __('Total holiday interest') }}: {{ $money($applicationHolidayInterest > 0 ? $applicationHolidayInterest : $application->loan->holiday_interest_amount) }}</span>
+            </div>
+            @if($applicationHolidayAdjustmentsByDate->isNotEmpty())
+                <div class="table-wrap"><table>
+                    <thead><tr><th>{{ __('Holiday') }}</th><th>{{ __('Affected installments') }}</th><th>{{ __('Original due dates') }}</th><th>{{ __('Rescheduled dates') }}</th><th>{{ __('Interest accrued') }}</th></tr></thead>
+                    <tbody>
+                        @foreach($applicationHolidayAdjustmentsByDate as $holidayDateAdjustments)
+                            @php($holidayAdjustment = $holidayDateAdjustments->first())
+                            <tr>
+                                <td>{{ $holidayAdjustment->holiday_name }} · {{ $holidayAdjustment->holiday_date->format('d M Y') }}</td>
+                                <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->installment->installment_number)->unique()->implode(', ') }}</td>
+                                <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->original_due_date->format('d M Y'))->unique()->implode(', ') }}</td>
+                                <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->rescheduled_due_date->format('d M Y'))->unique()->implode(', ') }}</td>
+                                <td class="money">{{ $money($holidayDateAdjustments->sum('interest_added')) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot><tr><th colspan="4">{{ __('Total holiday interest') }}</th><th class="money">{{ $money($applicationHolidayInterest) }}</th></tr></tfoot>
+                </table></div>
+            @else
+                <div class="card-body muted">{{ __('No holiday adjustment dates are recorded for this loan application.') }}</div>
+            @endif
+        </div>
+    @elseif(!$application->loan->disbursement)
+        <div class="card" style="margin-top:16px">
+            <div class="card-head"><h2>{{ __('Holiday dates and interest') }}</h2></div>
+            <div class="card-body muted">{{ __('Holiday dates and interest will be listed after the loan is disbursed and its repayment schedule is generated.') }}</div>
+        </div>
+    @endif
+@endif
+
 @if($canDecideApplication)
     @can('approve-loan-applications')
         <div class="modal fade" id="approveApplicationModal" tabindex="-1" aria-labelledby="approveApplicationTitle" aria-hidden="true">

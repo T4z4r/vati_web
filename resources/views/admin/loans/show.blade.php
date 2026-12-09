@@ -172,6 +172,34 @@
                 </div>
             </div><br>
             @if($holidayInterestTotal > 0 || $holidayAdjustmentsByDate->isNotEmpty())
+                <div class="card" style="margin-bottom:16px">
+                    <div class="card-head">
+                        <h2>{{ __('Holidays affecting this loan') }}</h2>
+                        <span>{{ __('Total holiday interest') }}: TZS {{ number_format($holidayInterestTotal, 2) }}</span>
+                    </div>
+                    @if($holidayAdjustmentsByDate->isNotEmpty())
+                        <div class="table-wrap"><table>
+                            <thead><tr><th>{{ __('Holiday') }}</th><th>{{ __('Affected installments') }}</th><th>{{ __('Original due dates') }}</th><th>{{ __('Rescheduled dates') }}</th><th>{{ __('Interest accrued') }}</th></tr></thead>
+                            <tbody>
+                                @foreach($holidayAdjustmentsByDate as $holidayDateAdjustments)
+                                    @php($holidayAdjustment = $holidayDateAdjustments->first())
+                                    <tr>
+                                        <td>{{ $holidayAdjustment->holiday_name }} · {{ $holidayAdjustment->holiday_date->format('d M Y') }}</td>
+                                        <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->installment->installment_number)->unique()->implode(', ') }}</td>
+                                        <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->original_due_date->format('d M Y'))->unique()->implode(', ') }}</td>
+                                        <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->rescheduled_due_date->format('d M Y'))->unique()->implode(', ') }}</td>
+                                        <td class="money">TZS {{ number_format((float) $holidayDateAdjustments->sum('interest_added'), 2) }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot><tr><th colspan="4">{{ __('Total holiday interest') }}</th><th class="money">TZS {{ number_format($ledgerHolidayInterest, 2) }}</th></tr></tfoot>
+                        </table></div>
+                    @else
+                        <div class="card-body muted">{{ __('No holiday adjustment dates are recorded for this loan.') }}</div>
+                    @endif
+                </div>
+            @endif
+            @if($holidayInterestTotal > 0 || $holidayAdjustmentsByDate->isNotEmpty())
                 <div class="modal fade" id="holidayInterestBreakdown" tabindex="-1" aria-labelledby="holidayInterestBreakdownTitle" aria-hidden="true">
                     <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
                         <div class="modal-header">
