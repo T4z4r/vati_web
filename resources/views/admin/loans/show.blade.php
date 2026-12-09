@@ -88,6 +88,7 @@
                                 <th>#</th>
                                 <th>{{ __('Due date') }}</th>
                                 <th>{{ __('Due') }}</th>
+                                <th>{{ __('Holiday interest added') }}</th>
                                 <th>{{ __('Paid') }}</th>
                                 <th>{{ __('Balance') }}</th>
                                 <th>{{ __('Status') }}</th>
@@ -95,12 +96,14 @@
                             </tr>
                         </thead>
                         <tbody>
+                            @php($lastUnpaidInstallment = $loan->installments->filter(fn ($installment) => !in_array($installment->status, ['paid', 'waived']) && (float) $installment->total_due - (float) $installment->total_paid - (float) $installment->interest_exemption > 0.009)->sortByDesc('installment_number')->first())
                             @forelse($loan->installments as $item)
                                 @php($installmentBalance = max(0, (float) $item->total_due - (float) $item->total_paid - (float) $item->interest_exemption))
                                 <tr>
                                     <td>{{ $item->installment_number }}</td>
                                     <td>{{ $item->due_date->format('d M Y') }}</td>
                                     <td class="money">{{ number_format($item->total_due, 2) }}</td>
+                                    <td class="money">@if($lastUnpaidInstallment && $item->id === $lastUnpaidInstallment->id && (float) ($loan->holiday_interest_amount ?? 0) > 0){{ number_format((float) $loan->holiday_interest_amount, 2) }}@else—@endif</td>
                                     <td class="money">{{ number_format($item->total_paid, 2) }}</td>
                                     <td class="money">{{ number_format($installmentBalance, 2) }}</td>
                                     <td><span
