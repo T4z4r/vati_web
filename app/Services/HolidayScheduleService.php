@@ -280,19 +280,30 @@ class HolidayScheduleService
                 return;
             }
 
-            $dueFromComponents = round((float) $lastUnpaid->principal_due + (float) $lastUnpaid->interest_due, 2);
-            $missingDue = max(
-                $missingInterest,
-                $missingScheduleTotal,
-                round($dueFromComponents - (float) $lastUnpaid->total_due, 2)
-            );
             if ($missingInterest > 0.009) {
                 $lastUnpaid->interest_due = round((float) $lastUnpaid->interest_due + $missingInterest, 2);
             }
+            $dueFromComponents = round((float) $lastUnpaid->principal_due + (float) $lastUnpaid->interest_due, 2);
+            $baseFinalDue = max(
+                (float) $loan->installment_amount,
+                round((float) $lastUnpaid->total_due - $holidayInterest, 2)
+            );
+            $targetFinalDue = max(
+                round($baseFinalDue + $holidayInterest, 2),
+                $dueFromComponents,
+                (float) $lastUnpaid->total_due
+            );
+            $missingDue = max(
+                $missingScheduleTotal,
+                round($targetFinalDue - (float) $lastUnpaid->total_due, 2)
+            );
             if ($missingDue > 0.009) {
                 $lastUnpaid->total_due = round((float) $lastUnpaid->total_due + $missingDue, 2);
+            }
+            if ($missingInterest > 0.009 || $missingDue > 0.009) {
                 $lastUnpaid->save();
-
+            }
+            if ($missingDue > 0.009) {
                 foreach ($installments as $installment) {
                     if ((int) $installment->installment_number < (int) $lastUnpaid->installment_number) {
                         $installment->outstanding_balance = round((float) $installment->outstanding_balance + $missingDue, 2);
