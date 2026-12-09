@@ -13,7 +13,11 @@ use Illuminate\Support\Facades\DB;
 
 class PaymentService
 {
-    public function __construct(private NumberGeneratorService $numbers, private NotificationService $notifications) {}
+    public function __construct(
+        private NumberGeneratorService $numbers,
+        private NotificationService $notifications,
+        private HolidayScheduleService $holidaySchedules,
+    ) {}
 
     public function post(Loan $loan, User $user, float $amount, array $data): Payment
     {
@@ -34,6 +38,10 @@ class PaymentService
             if (! in_array($loan->status, [LoanStatus::ACTIVE, LoanStatus::OVERDUE], true)) {
                 throw new DomainException('Payments can only be posted to active or overdue loans.');
             }
+
+            $this->holidaySchedules->ensureHolidayInterestOnFinalUnpaidInstallment($loan);
+            $loan->refresh();
+
             $outstandingBalance = round((float) $loan->total_balance, 2);
             if ($amount - $outstandingBalance > 0.009) {
                 throw new DomainException('Payment amount cannot exceed the outstanding loan balance.');
