@@ -97,13 +97,19 @@
                         </thead>
                         <tbody>
                             @php($lastUnpaidInstallment = $loan->installments->filter(fn ($installment) => !in_array($installment->status, ['paid', 'waived']) && (float) $installment->total_due - (float) $installment->total_paid - (float) $installment->interest_exemption > 0.009)->sortByDesc('installment_number')->first())
+                            @php($holidayInterestTotal = (float) ($loan->holiday_interest_amount ?? 0))
+                            @php($normalLoanInterest = max(0, (float) $loan->interest_amount - $holidayInterestTotal))
+                            @php($scheduledHolidayInterest = max(0, (float) $loan->installments->sum('interest_due') - $normalLoanInterest))
+                            @php($unallocatedHolidayInterest = max(0, round($holidayInterestTotal - $scheduledHolidayInterest, 2)))
                             @forelse($loan->installments as $item)
-                                @php($installmentBalance = max(0, (float) $item->total_due - (float) $item->total_paid - (float) $item->interest_exemption))
+                                @php($isFinalUnpaidInstallment = $lastUnpaidInstallment && $item->id === $lastUnpaidInstallment->id)
+                                @php($installmentDue = max((float) $item->total_due, (float) $item->principal_due + (float) $item->interest_due) + ($isFinalUnpaidInstallment ? $unallocatedHolidayInterest : 0))
+                                @php($installmentBalance = max(0, $installmentDue - (float) $item->total_paid - (float) $item->interest_exemption))
                                 <tr>
                                     <td>{{ $item->installment_number }}</td>
                                     <td>{{ $item->due_date->format('d M Y') }}</td>
-                                    <td class="money">{{ number_format($item->total_due, 2) }}</td>
-                                    <td class="money">@if($lastUnpaidInstallment && $item->id === $lastUnpaidInstallment->id && (float) ($loan->holiday_interest_amount ?? 0) > 0){{ number_format((float) $loan->holiday_interest_amount, 2) }}@else—@endif</td>
+                                    <td class="money">{{ number_format($installmentDue, 2) }}</td>
+                                    <td class="money">@if($isFinalUnpaidInstallment && $holidayInterestTotal > 0){{ number_format($holidayInterestTotal, 2) }}@else—@endif</td>
                                     <td class="money">{{ number_format($item->total_paid, 2) }}</td>
                                     <td class="money">{{ number_format($installmentBalance, 2) }}</td>
                                     <td><span
