@@ -36,32 +36,8 @@
     <table class="detail-table">
         <tbody>
             <tr><th>{{ __('Total interest') }}</th><td class="money">TZS {{ number_format((float) $loan->interest_amount, 2) }}</td></tr>
-            <tr><th>{{ __('Holiday interest added') }}</th><td class="money">TZS {{ number_format((float) ($loan->holiday_interest_amount ?? 0), 2) }}</td></tr>
         </tbody>
     </table>
-    @if($loan->holidayRepaymentAdjustments->isNotEmpty())
-        @php($lastHolidayRepayment = $loan->installments->filter(fn ($item) => !in_array($item->status, ['paid', 'waived']) && (float) $item->total_due - (float) $item->total_paid - (float) $item->interest_exemption > 0.009)->sortByDesc('installment_number')->first() ?? $loan->installments->sortByDesc('installment_number')->first())
-        <div class="card" style="margin-top:16px">
-            <div class="card-head"><h2>{{ __('Holiday repayment adjustments') }}</h2><span>{{ __('Holiday interest is charged on the last unpaid repayment') }}@if($lastHolidayRepayment) · #{{ $lastHolidayRepayment->installment_number }} · {{ $lastHolidayRepayment->due_date->format('d M Y') }}@endif</span></div>
-            <div class="card-body"><p class="muted">{{ __('An earlier holiday can shift an installment onto a later holiday. The originally scheduled date shown here is not necessarily the holiday date.') }}</p></div>
-            <div class="table-wrap"><table>
-                <thead><tr><th>{{ __('Holiday date') }}</th><th>{{ __('Affected installments') }}</th><th>{{ __('Expected total') }}</th><th>{{ __('Originally scheduled date(s)') }}</th><th>{{ __('Rescheduled date(s)') }}</th><th>{{ __('Holiday interest added') }}</th><th>{{ __('Charged on final repayment') }}</th></tr></thead>
-                <tbody>@foreach($loan->holidayRepaymentAdjustments->groupBy(fn ($adjustment) => $adjustment->holiday_date->toDateString()) as $holidayAdjustments)
-                    @php($holidayAdjustment = $holidayAdjustments->first())
-                    <tr>
-                        <td>{{ $holidayAdjustment->holiday_name }} · {{ $holidayAdjustment->holiday_date->format('d M Y') }}</td>
-                        <td>{{ $holidayAdjustments->map(fn ($adjustment) => $adjustment->installment->installment_number)->unique()->implode(', ') }}</td>
-                        <td class="money">TZS {{ number_format((float) $holidayAdjustments->sum('expected_amount'), 2) }}</td>
-                        <td>{{ $holidayAdjustments->map(fn ($adjustment) => $adjustment->original_due_date->format('d M Y'))->unique()->implode(', ') }}</td>
-                        <td>{{ $holidayAdjustments->map(fn ($adjustment) => $adjustment->rescheduled_due_date->format('d M Y'))->unique()->implode(', ') }}</td>
-                        <td class="money">TZS {{ number_format((float) $holidayAdjustments->sum('interest_added'), 2) }}</td>
-                        <td>{{ $lastHolidayRepayment ? '#'.$lastHolidayRepayment->installment_number.' · '.$lastHolidayRepayment->due_date->format('d M Y') : '—' }}</td>
-                    </tr>
-                @endforeach</tbody>
-                <tfoot><tr><th colspan="5">{{ __('Total holiday interest') }}</th><th class="money">TZS {{ number_format((float) $loan->holidayRepaymentAdjustments->sum('interest_added'), 2) }}</th><th></th></tr></tfoot>
-            </table></div>
-        </div>
-    @endif
     <h2 class="section-title">{{ __('Fees and charges') }}</h2>
     <table class="detail-table">
         <tbody>
