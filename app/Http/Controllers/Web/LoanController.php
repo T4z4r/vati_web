@@ -12,6 +12,7 @@ use App\Services\ExportService;
 use App\Services\LoanRevertService;
 use App\Services\SettlementService;
 use App\Services\VatCorrectionService;
+use App\Services\HolidayScheduleService;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\Request;
@@ -146,8 +147,10 @@ class LoanController extends Controller
         );
     }
 
-    public function show(Loan $loan)
+    public function show(Loan $loan, HolidayScheduleService $holidaySchedules)
     {
+        $holidaySchedules->ensureHolidayInterestOnFinalUnpaidInstallment($loan);
+
         return view('admin.loans.show', ['loan' => $loan->load(['member', 'product', 'group', 'application', 'installments', 'holidayRepaymentAdjustments', 'payments.allocations', 'disbursement', 'settlement', 'defaultNotices', 'clearance'])]);
     }
 

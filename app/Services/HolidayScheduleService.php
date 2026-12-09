@@ -94,6 +94,7 @@ class HolidayScheduleService
             if ($interestToAdd > 0) {
                 $this->addHolidayInterest($loan, $interestToAdd);
             }
+            $this->ensureHolidayInterestOnFinalUnpaidInstallment($loan);
             if ($changed) {
                 $loan->update([
                     'first_payment_date' => $loan->installments()->orderBy('installment_number')->value('due_date'),
@@ -137,6 +138,47 @@ class HolidayScheduleService
                 $installment->save();
             }
         }
+    }
+
+    public function ensureHolidayInterestOnFinalUnpaidInstallment(Loan $loan): void
+    {
+        DB::transaction(function () use ($loan) {
+            $loan = Loan::whereKey($loan->id)->lockForUpdate()->firstOrFail();
+            $holidayInterest = round((float) ($loan->holiday_interest_amount ?? 0), 2);
+            if ($holidayInterest <= 0) {
+                return;
+            }
+
+            $installments = $loan->installments()->orderBy('installment_number')->lockForUpdate()->get();
+            $lastUnpaid = $installments->filter(fn ($installment) =>
+                ! in_array($installment->status, ['paid', 'waived'])
+                && (float) $installment->total_due - (float) $installment->total_paid - (float) $installment->interest_exemption > 0.009
+            )->last();
+            if (! $lastUnpaid) {
+                return;
+            }
+
+            // Holiday interest belongs on the final unpaid repayment. Use the
+            // standard installment amount as its base so a regenerated schedule
+            // cannot leave the loan-level charge outside the amount actually due.
+            $baseDue = min((float) $loan->installment_amount, (float) $lastUnpaid->total_due);
+            $alreadyOnFinalRepayment = min($holidayInterest, max(0, round((float) $lastUnpaid->total_due - $baseDue, 2)));
+            $missingInterest = round($holidayInterest - $alreadyOnFinalRepayment, 2);
+            if ($missingInterest <= 0.009) {
+                return;
+            }
+
+            $lastUnpaid->interest_due = round((float) $lastUnpaid->interest_due + $missingInterest, 2);
+            $lastUnpaid->total_due = round((float) $lastUnpaid->total_due + $missingInterest, 2);
+            $lastUnpaid->save();
+
+            foreach ($installments as $installment) {
+                if ((int) $installment->installment_number < (int) $lastUnpaid->installment_number) {
+                    $installment->outstanding_balance = round((float) $installment->outstanding_balance + $missingInterest, 2);
+                    $installment->save();
+                }
+            }
+        });
     }
 
     public function importTanzania(int $year): void
