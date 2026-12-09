@@ -74,6 +74,34 @@
     </div>
 @endif
 
+@if($application->loan && $application->loan->holidayRepaymentAdjustments->isNotEmpty())
+    @php($lastHolidayRepayment = $application->loan->installments->filter(fn ($item) => !in_array($item->status, ['paid', 'waived']) && (float) $item->total_due - (float) $item->total_paid - (float) $item->interest_exemption > 0.009)->sortByDesc('installment_number')->first() ?? $application->loan->installments->sortByDesc('installment_number')->first())
+    <div class="card" style="margin-top:16px">
+        <div class="card-head">
+            <h2>{{ __('Holiday repayment adjustments') }}</h2>
+            @if($lastHolidayRepayment)<span>{{ __('Interest charged on repayment') }} #{{ $lastHolidayRepayment->installment_number }} · {{ $lastHolidayRepayment->due_date->format('d M Y') }}</span>@endif
+            <a class="btn btn-sm btn-secondary" href="{{ route('admin.loans.show', $application->loan) }}">{{ __('View loan') }}</a>
+        </div>
+        <div class="card-body">
+            <p class="muted">{{ __('Holiday interest is charged on the last unpaid repayment.') }}</p>
+            <div class="table-wrap"><table>
+                <thead><tr><th>{{ __('Holiday') }}</th><th>{{ __('Installment') }}</th><th>{{ __('Expected amount') }}</th><th>{{ __('Original due date') }}</th><th>{{ __('Rescheduled date') }}</th><th>{{ __('Holiday interest added') }}</th></tr></thead>
+                <tbody>@foreach($application->loan->holidayRepaymentAdjustments as $adjustment)
+                    <tr>
+                        <td>{{ $adjustment->holiday_name }} · {{ $adjustment->holiday_date->format('d M Y') }}</td>
+                        <td>{{ $adjustment->installment->installment_number }}</td>
+                        <td class="money">{{ $money($adjustment->expected_amount) }}</td>
+                        <td>{{ $adjustment->original_due_date->format('d M Y') }}</td>
+                        <td>{{ $adjustment->rescheduled_due_date->format('d M Y') }}</td>
+                        <td class="money">{{ $money($adjustment->interest_added) }}</td>
+                    </tr>
+                @endforeach</tbody>
+                <tfoot><tr><th colspan="5">{{ __('Total holiday interest') }}</th><th class="money">{{ $money($application->loan->holidayRepaymentAdjustments->sum('interest_added')) }}</th></tr></tfoot>
+            </table></div>
+        </div>
+    </div>
+@endif
+
 @if($canDecideApplication)
     @can('approve-loan-applications')
         <div class="modal fade" id="approveApplicationModal" tabindex="-1" aria-labelledby="approveApplicationTitle" aria-hidden="true">

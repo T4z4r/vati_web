@@ -39,6 +39,26 @@
             <tr><th>{{ __('Holiday interest added') }}</th><td class="money">TZS {{ number_format((float) ($loan->holiday_interest_amount ?? 0), 2) }}</td></tr>
         </tbody>
     </table>
+    @if($loan->holidayRepaymentAdjustments->isNotEmpty())
+        @php($lastHolidayRepayment = $loan->installments->filter(fn ($item) => !in_array($item->status, ['paid', 'waived']) && (float) $item->total_due - (float) $item->total_paid - (float) $item->interest_exemption > 0.009)->sortByDesc('installment_number')->first() ?? $loan->installments->sortByDesc('installment_number')->first())
+        <div class="card" style="margin-top:16px">
+            <div class="card-head"><h2>{{ __('Holiday repayment adjustments') }}</h2><span>{{ __('Holiday interest is charged on the last unpaid repayment') }}@if($lastHolidayRepayment) · #{{ $lastHolidayRepayment->installment_number }} · {{ $lastHolidayRepayment->due_date->format('d M Y') }}@endif</span></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>{{ __('Holiday') }}</th><th>{{ __('Installment') }}</th><th>{{ __('Expected amount') }}</th><th>{{ __('Original due date') }}</th><th>{{ __('Rescheduled date') }}</th><th>{{ __('Holiday interest added') }}</th></tr></thead>
+                <tbody>@foreach($loan->holidayRepaymentAdjustments as $adjustment)
+                    <tr>
+                        <td>{{ $adjustment->holiday_name }} · {{ $adjustment->holiday_date->format('d M Y') }}</td>
+                        <td>{{ $adjustment->installment->installment_number }}</td>
+                        <td class="money">TZS {{ number_format((float) $adjustment->expected_amount, 2) }}</td>
+                        <td>{{ $adjustment->original_due_date->format('d M Y') }}</td>
+                        <td>{{ $adjustment->rescheduled_due_date->format('d M Y') }}</td>
+                        <td class="money">TZS {{ number_format((float) $adjustment->interest_added, 2) }}</td>
+                    </tr>
+                @endforeach</tbody>
+                <tfoot><tr><th colspan="5">{{ __('Total holiday interest') }}</th><th class="money">TZS {{ number_format((float) $loan->holidayRepaymentAdjustments->sum('interest_added'), 2) }}</th></tr></tfoot>
+            </table></div>
+        </div>
+    @endif
     <h2 class="section-title">{{ __('Fees and charges') }}</h2>
     <table class="detail-table">
         <tbody>

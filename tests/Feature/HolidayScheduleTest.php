@@ -103,7 +103,7 @@ class HolidayScheduleTest extends TestCase
         $service = app(HolidayScheduleService::class);
         $this->assertSame(2, $service->correct($loan, true));
         $this->assertSame('2026-10-28', $first->fresh()->due_date->toDateString());
-        $this->assertSame('partially_paid', $first->fresh()->status);
+        $this->assertSame('paid', $first->fresh()->status);
         $this->assertEquals(50000, $first->fresh()->total_paid);
         $this->assertSame('2026-11-04', $loan->fresh()->maturity_date->toDateString());
         $this->assertSame(0, $service->correct($loan, true));
@@ -118,7 +118,11 @@ class HolidayScheduleTest extends TestCase
         SystemSetting::set('forward_holiday_repayments', '1');
         app(RepaymentScheduleService::class)->generate($loan, Carbon::parse('2026-10-14'));
         $first = $loan->installments()->orderBy('installment_number')->first();
+        $last = $loan->installments()->orderByDesc('installment_number')->first();
         $this->assertSame('2026-10-21', $first->due_date->toDateString());
+        $this->assertEquals(0, (float) $first->interest_due);
+        $this->assertEquals(2500, (float) $last->interest_due);
+        $this->assertEquals(52500, (float) $last->total_due);
         $this->assertEquals(2500, (float) $loan->fresh()->holiday_interest_amount);
         $this->assertEquals(2500, (float) $loan->fresh()->interest_amount);
         $this->assertEquals(102500, (float) $loan->fresh()->total_repayment);

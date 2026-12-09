@@ -138,6 +138,14 @@ class Loan extends Model
         return $this->hasMany(LoanInstallment::class);
     }
 
+    public function holidayRepaymentAdjustments()
+    {
+        return $this->hasMany(HolidayRepaymentAdjustment::class)
+            ->with('installment')
+            ->orderBy('holiday_date')
+            ->orderBy('loan_installment_id');
+    }
+
     public function payments()
     {
         return $this->hasMany(Payment::class);

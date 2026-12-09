@@ -122,29 +122,20 @@ class HolidayScheduleService
         $loan->total_repayment = round((float) $loan->total_repayment + $amount, 2);
         $loan->total_balance = round((float) $loan->total_balance + $amount, 2);
         $loan->holiday_interest_amount = round((float) ($loan->holiday_interest_amount ?? 0) + $amount, 2);
-        if ((int) $loan->number_of_installments > 0) {
-            $loan->installment_amount = round((float) $loan->total_repayment / (int) $loan->number_of_installments, 2);
-        }
         $loan->save();
 
-        $remainingCents = (int) round($amount * 100);
-        $baseShare = intdiv($remainingCents, $unpaid->count());
-        $extraCents = $remainingCents % $unpaid->count();
-        $sharesById = [];
-        foreach ($unpaid as $index => $installment) {
-            $shareCents = $baseShare + ($index < $extraCents ? 1 : 0);
-            $share = $shareCents / 100;
-            $sharesById[$installment->id] = $share;
-            $installment->interest_due = round((float) $installment->interest_due + $share, 2);
-            $installment->total_due = round((float) $installment->total_due + $share, 2);
-            $installment->save();
-        }
+        // Put the whole holiday-interest amount on the final unpaid installment.
+        // Earlier balances must include the future amount, but earlier due amounts stay unchanged.
+        $lastUnpaid = $unpaid->last();
+        $lastUnpaid->interest_due = round((float) $lastUnpaid->interest_due + $amount, 2);
+        $lastUnpaid->total_due = round((float) $lastUnpaid->total_due + $amount, 2);
+        $lastUnpaid->save();
 
-        $remainingInterest = round($amount, 2);
         foreach ($installments as $installment) {
-            $remainingInterest = max(0, round($remainingInterest - ($sharesById[$installment->id] ?? 0), 2));
-            $installment->outstanding_balance = max(0, round((float) $installment->outstanding_balance + $remainingInterest, 2));
-            $installment->save();
+            if ((int) $installment->installment_number < (int) $lastUnpaid->installment_number) {
+                $installment->outstanding_balance = max(0, round((float) $installment->outstanding_balance + $amount, 2));
+                $installment->save();
+            }
         }
     }
 

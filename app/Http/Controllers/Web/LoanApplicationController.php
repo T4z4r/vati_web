@@ -256,7 +256,7 @@ class LoanApplicationController extends Controller
             'member.kyc', 'member.nominees', 'member.familyMembers', 'member.securityAccount', 'member.assets.assetType',
             'member.branch.area.region', 'member.group.loanOfficer', 'member.activeGroupMembership',
             'product', 'group.loanOfficer', 'branch.area.region', 'assessment', 'utilizations',
-            'approvals.user', 'groupWitnesses.member', 'loan.disbursement', 'term', 'guarantors',
+            'approvals.user', 'groupWitnesses.member', 'loan.disbursement', 'loan.holidayRepaymentAdjustments', 'loan.installments', 'term', 'guarantors',
             'documents.uploader', 'documents.verifier', 'cancellation', 'assignedCreditOfficer', 'latestCreditReview.reviewer',
         ]);
         $used = $loanApplication->groupWitnesses->pluck('member_id')->push($loanApplication->member_id);
