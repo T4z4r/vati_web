@@ -158,10 +158,13 @@ class HolidayScheduleService
                 return;
             }
 
-            // Holiday interest belongs on the final unpaid repayment. Use the
-            // standard installment amount as its base so a regenerated schedule
-            // cannot leave the loan-level charge outside the amount actually due.
-            $baseDue = min((float) $loan->installment_amount, (float) $lastUnpaid->total_due);
+            // Derive the final installment's original amount from the loan total
+            // and all other installments. This remains correct when the final
+            // installment is smaller than the regular weekly amount.
+            $otherInstallmentsDue = (float) $installments
+                ->reject(fn ($installment) => $installment->id === $lastUnpaid->id)
+                ->sum('total_due');
+            $baseDue = max(0, round((float) $loan->total_repayment - $holidayInterest - $otherInstallmentsDue, 2));
             $alreadyOnFinalRepayment = min($holidayInterest, max(0, round((float) $lastUnpaid->total_due - $baseDue, 2)));
             $missingInterest = round($holidayInterest - $alreadyOnFinalRepayment, 2);
             if ($missingInterest <= 0.009) {
