@@ -114,7 +114,14 @@
                                     <td>{{ $item->installment_number }}</td>
                                     <td>{{ $item->due_date->format('d M Y') }}</td>
                                     <td class="money">{{ number_format($installmentDue, 2) }}</td>
-                                    <td class="money">@if($isFinalUnpaidInstallment && $holidayInterestTotal > 0){{ number_format($holidayInterestTotal, 2) }}@else—@endif</td>
+                                    <td class="money">
+                                        @if($isFinalUnpaidInstallment && $holidayInterestTotal > 0)
+                                            {{ number_format($holidayInterestTotal, 2) }}
+                                            <button class="btn btn-sm btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#holidayInterestBreakdown">{{ __('View holidays') }}</button>
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
                                     <td class="money">{{ number_format($item->total_paid, 2) }}</td>
                                     <td class="money">{{ number_format($installmentBalance, 2) }}</td>
                                     <td><span
