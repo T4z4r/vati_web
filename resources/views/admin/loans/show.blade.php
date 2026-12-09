@@ -178,18 +178,21 @@
                         <span>{{ __('Total holiday interest') }}: TZS {{ number_format($holidayInterestTotal, 2) }}</span>
                     </div>
                     @if($holidayAdjustmentsByDate->isNotEmpty())
+                        <div class="card-body muted">{{ __('The holiday column shows the actual public holiday. Original due dates are repayment dates, not holiday dates.') }}</div>
                         <div class="table-wrap"><table>
-                            <thead><tr><th>{{ __('Holiday') }}</th><th>{{ __('Affected installments') }}</th><th>{{ __('Original due dates') }}</th><th>{{ __('Rescheduled dates') }}</th><th>{{ __('Interest accrued') }}</th></tr></thead>
+                            <thead><tr><th>{{ __('Holiday and date') }}</th><th>{{ __('Affected installment') }}</th><th>{{ __('Original repayment due date') }}</th><th>{{ __('Rescheduled repayment date') }}</th><th>{{ __('Interest accrued for holiday') }}</th></tr></thead>
                             <tbody>
                                 @foreach($holidayAdjustmentsByDate as $holidayDateAdjustments)
                                     @php($holidayAdjustment = $holidayDateAdjustments->first())
-                                    <tr>
-                                        <td>{{ $holidayAdjustment->holiday_name }} · {{ $holidayAdjustment->holiday_date->format('d M Y') }}</td>
-                                        <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->installment->installment_number)->unique()->implode(', ') }}</td>
-                                        <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->original_due_date->format('d M Y'))->unique()->implode(', ') }}</td>
-                                        <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->rescheduled_due_date->format('d M Y'))->unique()->implode(', ') }}</td>
-                                        <td class="money">TZS {{ number_format((float) $holidayDateAdjustments->sum('interest_added'), 2) }}</td>
-                                    </tr>
+                                    @foreach($holidayDateAdjustments as $holidayAdjustment)
+                                        <tr>
+                                            <td>{{ $holidayAdjustment->holiday_name }} · {{ $holidayAdjustment->holiday_date->format('d M Y') }}</td>
+                                            <td>#{{ $holidayAdjustment->installment->installment_number }}</td>
+                                            <td>{{ $holidayAdjustment->original_due_date->format('d M Y') }}</td>
+                                            <td>{{ $holidayAdjustment->rescheduled_due_date->format('d M Y') }}</td>
+                                            <td class="money">TZS {{ number_format((float) $holidayAdjustment->interest_added, 2) }}</td>
+                                        </tr>
+                                    @endforeach
                                 @endforeach
                             </tbody>
                             <tfoot><tr><th colspan="4">{{ __('Total holiday interest') }}</th><th class="money">TZS {{ number_format($ledgerHolidayInterest, 2) }}</th></tr></tfoot>
@@ -211,18 +214,20 @@
                         </div>
                         <div class="modal-body">
                             @if($holidayAdjustmentsByDate->isNotEmpty())
+                                <p class="muted">{{ __('The holiday date is separate from each installment’s original repayment due date.') }}</p>
                                 <div class="table-wrap"><table>
-                                    <thead><tr><th>{{ __('Holiday') }}</th><th>{{ __('Interest accrued') }}</th><th>{{ __('Affected installments') }}</th><th>{{ __('Original due dates') }}</th><th>{{ __('Rescheduled dates') }}</th></tr></thead>
+                                    <thead><tr><th>{{ __('Holiday and date') }}</th><th>{{ __('Affected installment') }}</th><th>{{ __('Original repayment due date') }}</th><th>{{ __('Rescheduled repayment date') }}</th><th>{{ __('Interest accrued for holiday') }}</th></tr></thead>
                                     <tbody>
                                         @foreach($holidayAdjustmentsByDate as $holidayDateAdjustments)
-                                            @php($holidayAdjustment = $holidayDateAdjustments->first())
-                                            <tr>
-                                                <td>{{ $holidayAdjustment->holiday_name }} · {{ $holidayAdjustment->holiday_date->format('d M Y') }}</td>
-                                                <td class="money">TZS {{ number_format((float) $holidayDateAdjustments->sum('interest_added'), 2) }}</td>
-                                                <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->installment->installment_number)->unique()->implode(', ') }}</td>
-                                                <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->original_due_date->format('d M Y'))->unique()->implode(', ') }}</td>
-                                                <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->rescheduled_due_date->format('d M Y'))->unique()->implode(', ') }}</td>
-                                            </tr>
+                                            @foreach($holidayDateAdjustments as $holidayAdjustment)
+                                                <tr>
+                                                    <td>{{ $holidayAdjustment->holiday_name }} · {{ $holidayAdjustment->holiday_date->format('d M Y') }}</td>
+                                                    <td>#{{ $holidayAdjustment->installment->installment_number }}</td>
+                                                    <td>{{ $holidayAdjustment->original_due_date->format('d M Y') }}</td>
+                                                    <td>{{ $holidayAdjustment->rescheduled_due_date->format('d M Y') }}</td>
+                                                    <td class="money">TZS {{ number_format((float) $holidayAdjustment->interest_added, 2) }}</td>
+                                                </tr>
+                                            @endforeach
                                         @endforeach
                                     </tbody>
                                     <tfoot><tr><th>{{ __('Total accrued') }}</th><th class="money">TZS {{ number_format($ledgerHolidayInterest, 2) }}</th><th colspan="3"></th></tr></tfoot>
