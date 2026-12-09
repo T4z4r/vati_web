@@ -51,6 +51,38 @@ class HolidayController extends Controller
         return back()->with('success', "Holiday saved. {$count} repayment dates corrected; holiday interest was applied where needed.");
     }
 
+    public function update(Request $request, Holiday $holiday, HolidayScheduleService $service)
+    {
+        $data = $request->validate([
+            'date' => 'required|date_format:Y-m-d|unique:holidays,date,' . $holiday->id,
+            'name' => 'required|string|max:255',
+        ]);
+
+        $oldDate = $holiday->date->toDateString();
+        $holiday->update($data);
+        $reversed = 0;
+        $skipped = 0;
+        if ($oldDate !== $data['date']) {
+            [$reversed, $skipped] = $this->removeOldHolidayEffects($oldDate);
+        }
+        $corrected = $this->correctAllDisbursedSchedules($service);
+        activity()->causedBy($request->user())->withProperties([
+            'holiday_id' => $holiday->id,
+            'old_date' => $oldDate,
+            'new_date' => $data['date'],
+            'changed_installments' => $corrected,
+            'reversed_loans' => $reversed,
+            'skipped_loans' => $skipped,
+        ])->log('Holiday calendar entry updated and disbursed schedules reconciled');
+
+        $message = "Holiday updated. {$reversed} loans were corrected for the old date, and {$corrected} installment dates were updated using the corrected calendar.";
+        if ($skipped > 0) {
+            $message .= " {$skipped} loans had repayment history that prevents a safe automatic reversal, so their previous adjustments were left for review.";
+        }
+
+        return back()->with('success', $message);
+    }
+
     public function destroy(Holiday $holiday)
     {
         $holiday->delete();
@@ -109,6 +141,111 @@ class HolidayController extends Controller
         activity()->causedBy($request->user())->withProperties($data + ['changed_installments' => $count])->log('Holiday repayment dates corrected');
 
         return back()->with('success', "$count installment dates corrected. Payment records preserved.");
+    }
+
+    private function correctAllDisbursedSchedules(HolidayScheduleService $service): int
+    {
+        $count = 0;
+        Loan::whereHas('disbursement')->chunkById(100, function ($loans) use ($service, &$count) {
+            foreach ($loans as $loan) {
+                $count += $service->correct($loan);
+            }
+        });
+
+        return $count;
+    }
+
+    private function removeOldHolidayEffects(string $oldDate): array
+    {
+        $reversed = 0;
+        $skipped = 0;
+        $loanIds = HolidayRepaymentAdjustment::query()
+            ->whereDate('holiday_date', $oldDate)
+            ->whereHas('loan.disbursement')
+            ->distinct()
+            ->pluck('loan_id');
+
+        foreach ($loanIds as $loanId) {
+            $didReverse = DB::transaction(function () use ($loanId, $oldDate) {
+                $loan = Loan::whereKey($loanId)->lockForUpdate()->first();
+                if (! $loan) {
+                    return null;
+                }
+
+                $adjustments = HolidayRepaymentAdjustment::where('loan_id', $loan->id)
+                    ->whereDate('holiday_date', $oldDate)
+                    ->lockForUpdate()->get();
+                if ($adjustments->isEmpty()) {
+                    return null;
+                }
+
+                $affectedInstallments = LoanInstallment::whereIn('id', $adjustments->pluck('loan_installment_id'))
+                    ->lockForUpdate()->get()->keyBy('id');
+                foreach ($adjustments as $adjustment) {
+                    $installment = $affectedInstallments->get($adjustment->loan_installment_id);
+                    if (! $installment || in_array($installment->status, ['paid', 'waived']) || (float) $installment->total_paid > 0.009) {
+                        return false;
+                    }
+                }
+
+                $interestToReverse = (float) $adjustments->sum('interest_added');
+                $lastUnpaid = null;
+                if ($interestToReverse > 0) {
+                    // The historical charge is stored against a holiday adjustment, not
+                    // the installment that received it. Do not guess after repayments exist.
+                    if ($loan->payments()->exists()) {
+                        return false;
+                    }
+                    $lastUnpaid = LoanInstallment::where('loan_id', $loan->id)
+                        ->whereNotIn('status', ['paid', 'waived'])
+                        ->whereRaw('total_due - total_paid - interest_exemption > 0')
+                        ->orderByDesc('installment_number')->lockForUpdate()->first();
+                    if (! $lastUnpaid || (float) $lastUnpaid->total_paid > 0.009) {
+                        return false;
+                    }
+                }
+
+                foreach ($adjustments as $adjustment) {
+                    $installment = $affectedInstallments->get($adjustment->loan_installment_id);
+                    $installment->due_date = $adjustment->original_due_date;
+                    $installment->save();
+                }
+
+                if ($interestToReverse > 0 && $lastUnpaid) {
+                    $loan->interest_amount = max(0, round((float) $loan->interest_amount - $interestToReverse, 2));
+                    $loan->interest_balance = max(0, round((float) $loan->interest_balance - $interestToReverse, 2));
+                    $loan->total_repayment = max(0, round((float) $loan->total_repayment - $interestToReverse, 2));
+                    $loan->total_balance = max(0, round((float) $loan->total_balance - $interestToReverse, 2));
+                    $loan->holiday_interest_amount = max(0, round((float) $loan->holiday_interest_amount - $interestToReverse, 2));
+                    $loan->save();
+
+                    $lastUnpaid->interest_due = max(0, round((float) $lastUnpaid->interest_due - $interestToReverse, 2));
+                    $lastUnpaid->total_due = max(0, round((float) $lastUnpaid->total_due - $interestToReverse, 2));
+                    $lastUnpaid->save();
+                    LoanInstallment::where('loan_id', $loan->id)
+                        ->where('installment_number', '<', $lastUnpaid->installment_number)
+                        ->lockForUpdate()->get()->each(function ($installment) use ($interestToReverse) {
+                            $installment->outstanding_balance = max(0, round((float) $installment->outstanding_balance - $interestToReverse, 2));
+                            $installment->save();
+                        });
+                }
+
+                $adjustments->each->delete();
+                $loan->first_payment_date = $loan->installments()->orderBy('installment_number')->value('due_date');
+                $loan->maturity_date = $loan->installments()->orderByDesc('installment_number')->value('due_date');
+                $loan->save();
+
+                return true;
+            });
+
+            if ($didReverse === true) {
+                $reversed++;
+            } elseif ($didReverse === false) {
+                $skipped++;
+            }
+        }
+
+        return [$reversed, $skipped];
     }
 
     private function correctSchedules(string $from, string $to, HolidayScheduleService $service, bool $includePaid = false, bool $disbursedOnly = false): int

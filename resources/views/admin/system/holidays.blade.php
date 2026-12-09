@@ -44,6 +44,7 @@
                 <td>{{ $holiday->name }}</td>
                 <td style="display:flex;gap:8px;flex-wrap:wrap">
                     <a class="btn btn-sm btn-secondary" href="{{ route('admin.system.holidays.index', ['date' => $holiday->date->toDateString()]) }}">{{ __('View expected repayments') }}</a>
+                    <button class="btn btn-sm btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#editHoliday{{ $holiday->id }}">{{ __('Correct holiday') }}</button>
                     <button class="btn btn-sm btn-danger" type="button" data-bs-toggle="modal" data-bs-target="#removeHoliday{{ $holiday->id }}">{{ __('Remove') }}</button>
                 </td>
             </tr>
@@ -109,6 +110,20 @@
 </div>
 
 @foreach($holidays as $holiday)
+    <div class="modal fade" id="editHoliday{{ $holiday->id }}" tabindex="-1" aria-labelledby="editHolidayTitle{{ $holiday->id }}" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <form method="POST" action="{{ route('admin.system.holidays.update', $holiday) }}">
+                @csrf @method('PUT')
+                <div class="modal-header"><h2 class="modal-title" id="editHolidayTitle{{ $holiday->id }}">{{ __('Correct holiday') }}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                <div class="modal-body">
+                    <p>{{ __('This corrects the old holiday adjustment, then reapplies the calendar to unpaid disbursed loans. Loans with repayment history and an old holiday interest charge are left for manual review because the original charge installment cannot be identified safely.') }}</p>
+                    <label>{{ __('Date') }}<input type="date" name="date" value="{{ $holiday->date->toDateString() }}" required></label>
+                    <label>{{ __('Name') }}<input name="name" maxlength="255" value="{{ $holiday->name }}" required></label>
+                </div>
+                <div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">{{ __('Cancel') }}</button><button class="btn btn-primary">{{ __('Update and apply to loans') }}</button></div>
+            </form>
+        </div></div>
+    </div>
     <div class="modal fade" id="removeHoliday{{ $holiday->id }}" tabindex="-1" aria-labelledby="removeHolidayTitle{{ $holiday->id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
             <form method="POST" action="{{ route('admin.system.holidays.destroy', $holiday) }}">

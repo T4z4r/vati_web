@@ -133,6 +133,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'branch.access'])->g
         Route::post('holidays/import', [HolidayController::class, 'import'])->name('holidays.import');
         Route::post('holidays/confirm-all', [HolidayController::class, 'confirmAll'])->name('holidays.confirm-all');
         Route::post('holidays/correct', [HolidayController::class, 'correct'])->name('holidays.correct');
+        Route::put('holidays/{holiday}', [HolidayController::class, 'update'])->name('holidays.update');
         Route::delete('holidays/{holiday}', [HolidayController::class, 'destroy'])->name('holidays.destroy');
         Route::get('settings', [SystemController::class, 'settings'])->name('settings');
         Route::put('settings', [SystemController::class, 'updateSettings'])->name('settings.update');
