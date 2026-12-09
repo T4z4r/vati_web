@@ -11,7 +11,7 @@ class LoanInstallment extends Model
 
     protected function casts(): array
     {
-        return ['due_date' => 'date'];
+        return ['due_date' => 'date', 'original_due_date' => 'date'];
     }
 
     public function scopeUnpaidPastDue(Builder $query): Builder

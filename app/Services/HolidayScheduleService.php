@@ -32,10 +32,11 @@ class HolidayScheduleService
             $changed = 0;
             $holidayImpacts = [];
             foreach ($loan->installments()->orderBy('installment_number')->lockForUpdate()->get() as $installment) {
-                $originalDueDate = CarbonImmutable::parse($installment->due_date);
-                $date = $originalDueDate;
+                $currentDueDate = CarbonImmutable::parse($installment->due_date);
+                $originalDueDate = CarbonImmutable::parse($installment->original_due_date ?? $installment->due_date);
                 $unpaid = (float) $installment->total_due - (float) $installment->total_paid - (float) $installment->interest_exemption > 0.009
                     && ! in_array($installment->status, ['paid', 'waived']);
+                $date = ($includePaid || $unpaid) ? $originalDueDate : $currentDueDate;
                 $impactedHolidayDates = [];
                 if ($includePaid || $unpaid) {
                     while ($previous && $date->lte($previous)) {
@@ -48,7 +49,7 @@ class HolidayScheduleService
                         $impactedHolidayDates[] = $date->toDateString();
                         $date = $date->addWeek();
                     }
-                    if (! $date->isSameDay($installment->due_date)) {
+                    if (! $date->isSameDay($currentDueDate)) {
                         $installment->update(['due_date' => $date]);
                         $changed++;
                     }
@@ -71,24 +72,32 @@ class HolidayScheduleService
                     ->whereDate('holiday_date', $holidayDate)
                     ->where('interest_added', '>', 0)
                     ->exists();
-                $interestAdded = $chargeable && ! $alreadyCharged ? self::INTEREST_PER_HOLIDAY : 0;
                 $feeAssigned = false;
                 foreach ($impacts as $impact) {
-                    $record = HolidayRepaymentAdjustment::firstOrCreate(
-                        ['loan_installment_id' => $impact['installment']->id, 'holiday_date' => $holidayDate],
-                        [
-                            'loan_id' => $loan->id,
-                            'holiday_name' => $holidays[$holidayDate],
-                            'original_due_date' => $impact['original_due_date'],
-                            'rescheduled_due_date' => $impact['rescheduled_due_date'],
-                            'expected_amount' => $impact['expected_amount'],
-                            'interest_added' => $feeAssigned ? 0 : $interestAdded,
-                        ]
-                    );
-                    if ($record->wasRecentlyCreated && (float) $record->interest_added > 0) {
-                        $interestToAdd += (float) $record->interest_added;
+                    $record = HolidayRepaymentAdjustment::where('loan_installment_id', $impact['installment']->id)
+                        ->whereDate('holiday_date', $holidayDate)
+                        ->first();
+                    if (! $record) {
+                        $record = new HolidayRepaymentAdjustment([
+                            'loan_installment_id' => $impact['installment']->id,
+                            'holiday_date' => $holidayDate,
+                            'interest_added' => 0,
+                        ]);
+                    }
+
+                    if ($chargeable && ! $alreadyCharged && ! $feeAssigned) {
+                        $record->interest_added = self::INTEREST_PER_HOLIDAY;
+                        $interestToAdd += self::INTEREST_PER_HOLIDAY;
                         $feeAssigned = true;
                     }
+                    $record->fill([
+                        'loan_id' => $loan->id,
+                        'holiday_name' => $holidays[$holidayDate],
+                        'original_due_date' => $impact['original_due_date'],
+                        'rescheduled_due_date' => $impact['rescheduled_due_date'],
+                        'expected_amount' => $impact['expected_amount'],
+                    ]);
+                    $record->save();
                 }
             }
             if ($interestToAdd > 0) {
@@ -103,6 +112,68 @@ class HolidayScheduleService
             }
 
             return $changed;
+        });
+    }
+
+    /**
+     * Clear and rebuild a loan's holiday adjustments from its saved baseline dates.
+     * Returns null when payment history means the accrued charges cannot be safely reset.
+     */
+    public function rebuild(Loan $loan): ?int
+    {
+        return DB::transaction(function () use ($loan) {
+            $loan = Loan::whereKey($loan->id)->lockForUpdate()->firstOrFail();
+            $installments = $loan->installments()->orderBy('installment_number')->lockForUpdate()->get();
+            if ($installments->isEmpty()) {
+                return null;
+            }
+
+            if ($loan->payments()->exists() || $installments->contains(fn ($installment) =>
+                in_array($installment->status, ['paid', 'waived']) || (float) $installment->total_paid > 0.009
+            )) {
+                return null;
+            }
+
+            $adjustments = HolidayRepaymentAdjustment::where('loan_id', $loan->id)->lockForUpdate()->get();
+            $interestToReverse = round((float) $adjustments->sum('interest_added'), 2);
+            if (round((float) ($loan->holiday_interest_amount ?? 0), 2) - $interestToReverse > 0.009) {
+                // An unattributed legacy amount cannot be safely removed automatically.
+                return null;
+            }
+
+            $lastInstallment = $installments->last();
+            if ($interestToReverse > 0) {
+                $loan->interest_amount = max(0, round((float) $loan->interest_amount - $interestToReverse, 2));
+                $loan->interest_balance = max(0, round((float) $loan->interest_balance - $interestToReverse, 2));
+                $loan->total_repayment = max(0, round((float) $loan->total_repayment - $interestToReverse, 2));
+                $loan->total_balance = max(0, round((float) $loan->total_balance - $interestToReverse, 2));
+                $loan->holiday_interest_amount = max(0, round((float) ($loan->holiday_interest_amount ?? 0) - $interestToReverse, 2));
+                $lastInstallment->interest_due = max(0, round((float) $lastInstallment->interest_due - $interestToReverse, 2));
+                $lastInstallment->total_due = max(0, round((float) $lastInstallment->total_due - $interestToReverse, 2));
+                $lastInstallment->save();
+
+                foreach ($installments as $installment) {
+                    if ((int) $installment->installment_number < (int) $lastInstallment->installment_number) {
+                        $installment->outstanding_balance = max(0, round((float) $installment->outstanding_balance - $interestToReverse, 2));
+                        $installment->save();
+                    }
+                }
+            }
+
+            foreach ($installments as $installment) {
+                $baselineDate = $installment->original_due_date ?? $installment->due_date;
+                $installment->original_due_date = $baselineDate;
+                $installment->due_date = $baselineDate;
+                $installment->save();
+            }
+
+            $adjustments->each->delete();
+            $loan->holiday_interest_amount = 0;
+            $loan->first_payment_date = $installments->first()->original_due_date;
+            $loan->maturity_date = $installments->last()->original_due_date;
+            $loan->save();
+
+            return $this->correct($loan);
         });
     }
 

@@ -161,6 +161,23 @@ class HolidayScheduleTest extends TestCase
         $this->assertEquals(2500, (float) $loan->fresh()->holiday_interest_amount);
     }
 
+    public function test_rebuild_restores_baseline_dates_and_reapplies_holiday_interest_once(): void
+    {
+        SystemSetting::set('forward_holiday_repayments', '1');
+        $loan = $this->loan($this->fixtures(), 'HOL-REBUILD');
+        $loan->product->update(['repayment_frequency' => 'weekly']);
+        app(RepaymentScheduleService::class)->generate($loan, Carbon::parse('2026-10-14'));
+        $expectedDates = $loan->installments()->orderBy('installment_number')->pluck('due_date')->map(fn ($date) => Carbon::parse($date)->toDateString())->all();
+        $expectedRepayment = (float) $loan->fresh()->total_repayment;
+
+        $service = app(HolidayScheduleService::class);
+        $service->rebuild($loan);
+        $this->assertSame($expectedDates, $loan->installments()->orderBy('installment_number')->pluck('due_date')->map(fn ($date) => Carbon::parse($date)->toDateString())->all());
+        $this->assertEquals($expectedRepayment, (float) $loan->fresh()->total_repayment);
+        $this->assertEquals(2500, (float) $loan->fresh()->holiday_interest_amount);
+        $this->assertEquals(2500, (float) HolidayRepaymentAdjustment::where('loan_id', $loan->id)->sum('interest_added'));
+    }
+
     public function test_import_is_repeatable_and_includes_easter(): void
     {
         $service = app(HolidayScheduleService::class);

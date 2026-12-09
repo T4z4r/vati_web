@@ -55,9 +55,11 @@ class RepaymentScheduleService
             for ($i = 1; $i <= $count; $i++) {
                 $total = $i === $count ? $remainingTotal : min($weeklyInstallment, $remainingTotal);
                 $total = round($total, 2);
+                $dueDate = $weekly ? $firstPaymentDate->copy()->addWeeks($i - 1) : $firstPaymentDate->copy()->addMonths($i - 1);
                 $loan->installments()->create([
                     'installment_number' => $i,
-                    'due_date' => $weekly ? $firstPaymentDate->copy()->addWeeks($i - 1) : $firstPaymentDate->copy()->addMonths($i - 1),
+                    'due_date' => $dueDate,
+                    'original_due_date' => $dueDate,
                     'principal_due' => $total,
                     'interest_due' => 0,
                     'total_due' => $total,
@@ -74,9 +76,13 @@ class RepaymentScheduleService
         // Reducing-balance schedule: interest accrues on the outstanding principal.
         $weekly = $loan->product->repayment_frequency === 'weekly';
         foreach ($this->rows($loan) as $row) {
+            $dueDate = $weekly
+                ? $firstPaymentDate->copy()->addWeeks($row['installment_number'] - 1)
+                : $firstPaymentDate->copy()->addMonths($row['installment_number'] - 1);
             $loan->installments()->create([
                 'installment_number' => $row['installment_number'],
-                'due_date' => $weekly ? $firstPaymentDate->copy()->addWeeks($row['installment_number'] - 1) : $firstPaymentDate->copy()->addMonths($row['installment_number'] - 1),
+                'due_date' => $dueDate,
+                'original_due_date' => $dueDate,
                 'principal_due' => $row['principal_due'],
                 'interest_due' => $row['interest_due'],
                 'total_due' => $row['total_due'],

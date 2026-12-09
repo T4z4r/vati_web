@@ -131,6 +131,51 @@ class HolidayController extends Controller
         return back()->with('success', "Fixed public holidays and Easter were confirmed for disbursed-loan schedules. {$count} installment dates corrected; TZS 2,500 interest was applied per affected holiday date.");
     }
 
+    public function rebuildAll(Request $request, HolidayScheduleService $service)
+    {
+        $baselineDates = LoanInstallment::query()
+            ->whereHas('loan.disbursement')
+            ->whereNotNull('original_due_date');
+        $firstDate = (clone $baselineDates)->min('original_due_date');
+        $lastDate = (clone $baselineDates)->max('original_due_date');
+
+        if (! $firstDate || ! $lastDate) {
+            return back()->with('success', 'There are no disbursed-loan schedules with saved original dates to rebuild.');
+        }
+
+        $firstYear = CarbonImmutable::parse($firstDate)->year;
+        $lastYear = CarbonImmutable::parse($lastDate)->year;
+        foreach (range($firstYear, $lastYear + 1) as $year) {
+            $service->importTanzania($year);
+        }
+
+        $processed = 0;
+        $skipped = 0;
+        $changedInstallments = 0;
+        Loan::whereHas('disbursement')->whereHas('installments')->chunkById(100, function ($loans) use ($service, &$processed, &$skipped, &$changedInstallments) {
+            foreach ($loans as $loan) {
+                $changed = $service->rebuild($loan);
+                if ($changed === null) {
+                    $skipped++;
+                    continue;
+                }
+
+                $processed++;
+                $changedInstallments += $changed;
+            }
+        });
+
+        activity()->causedBy($request->user())->withProperties([
+            'from' => CarbonImmutable::parse($firstDate)->toDateString(),
+            'to' => CarbonImmutable::parse($lastDate)->toDateString(),
+            'rebuilt_loans' => $processed,
+            'skipped_loans' => $skipped,
+            'changed_installments' => $changedInstallments,
+        ])->log('All eligible disbursed-loan holiday schedules rebuilt from original due dates');
+
+        return back()->with('success', "{$processed} loan schedules rebuilt using the current holiday calendar; {$changedInstallments} repayment dates changed. {$skipped} loans were skipped because payments or unattributed holiday interest require manual review.");
+    }
+
     public function correct(Request $request, HolidayScheduleService $service)
     {
         $data = $request->validate([
