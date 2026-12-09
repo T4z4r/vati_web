@@ -101,6 +101,9 @@
                 <a class="{{ request()->routeIs('admin.system.settings') ? 'active' : '' }}"
                     href="{{ route('admin.system.settings') }}"><span class="ph ph-gear nav-icon"
                         aria-hidden="true"></span> {{ __('System Settings') }}</a>
+                <a class="{{ request()->routeIs('admin.system.api-docs') ? 'active' : '' }}"
+                    href="{{ route('admin.system.api-docs') }}"><span class="ph ph-book-open nav-icon"
+                        aria-hidden="true"></span> {{ __('API Documentation') }}</a>
                 <a class="{{ request()->routeIs('admin.system.data') ? 'active' : '' }}"
                     href="{{ route('admin.system.data') }}"><span class="ph ph-database nav-icon"
                         aria-hidden="true"></span> {{ __('Data Management') }}</a>

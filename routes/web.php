@@ -126,6 +126,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'branch.access'])->g
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index')->middleware('role:super_admin|head_office_admin');
 
     Route::prefix('system')->name('system.')->middleware('role:super_admin|head_office_admin')->group(function () {
+        Route::view('api-docs', 'admin.system.api-docs')->name('api-docs');
         Route::get('/', [SystemController::class, 'overview'])->name('overview');
         Route::get('audit', [SystemController::class, 'audit'])->name('audit');
         Route::get('holidays', [HolidayController::class, 'index'])->name('holidays.index');
