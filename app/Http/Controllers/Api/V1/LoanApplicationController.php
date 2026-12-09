@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Requests\OnboardLoanApplicationRequest;
 use App\Http\Requests\UpdateLoanApplicationRequest;
 use App\Http\Resources\LoanApplicationResource;
+use App\Http\Resources\LoanResource;
 use App\Models\LoanApplication;
 use App\Services\ApplicationDetailService;
+use App\Services\HolidayScheduleService;
 use App\Services\OnboardingService;
 use Illuminate\Http\Request;
 
@@ -32,9 +34,20 @@ class LoanApplicationController extends ApiController
         return response()->json(['success' => true, 'message' => 'Loan application created.', 'data' => new LoanApplicationResource($application)], 201);
     }
 
-    public function show(LoanApplication $loanApplication, ApplicationDetailService $detail)
+    public function show(LoanApplication $loanApplication, ApplicationDetailService $detail, HolidayScheduleService $holidaySchedules)
     {
-        return response()->json(['success' => true, 'data' => $detail->build($loanApplication)]);
+        $data = $detail->build($loanApplication);
+        if ($loanApplication->loan && $loanApplication->loan->installments()->exists()) {
+            $holidaySchedules->correct($loanApplication->loan, false, true);
+            $holidaySchedules->ensureHolidayInterestOnFinalUnpaidInstallment($loanApplication->loan);
+            $loan = $loanApplication->loan->refresh()->load([
+                'member', 'product', 'group', 'installments',
+                'holidayRepaymentAdjustments', 'payments.allocations', 'disbursement',
+            ]);
+            $data['linked_loan'] = (new LoanResource($loan))->resolve();
+        }
+
+        return response()->json(['success' => true, 'data' => $data]);
     }
 
     public function update(UpdateLoanApplicationRequest $request, LoanApplication $loanApplication, OnboardingService $service)

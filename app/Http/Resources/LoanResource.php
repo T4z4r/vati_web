@@ -76,6 +76,7 @@ class LoanResource extends JsonResource
             'installments' => $this->whenLoaded('installments', fn () => $this->installments->sortBy('installment_number')->values()->map(fn ($i) => [
                 'id' => $i->id,
                 'installment_number' => $i->installment_number,
+                'original_due_date' => $i->original_due_date?->toDateString(),
                 'due_date' => $i->due_date?->toDateString(),
                 'principal_due' => $i->principal_due,
                 'interest_due' => $i->interest_due,
@@ -87,6 +88,17 @@ class LoanResource extends JsonResource
                 'balance' => max(0, (float) $i->total_due - (float) $i->total_paid - (float) $i->interest_exemption),
                 'status' => $i->status,
             ])->all()),
+            'holiday_adjustments' => $this->whenLoaded('holidayRepaymentAdjustments', fn () => $this->holidayRepaymentAdjustments->map(fn ($adjustment) => [
+                'id' => $adjustment->id,
+                'loan_installment_id' => $adjustment->loan_installment_id,
+                'installment_number' => $adjustment->installment?->installment_number,
+                'holiday_name' => $adjustment->holiday_name,
+                'holiday_date' => $adjustment->holiday_date?->toDateString(),
+                'original_due_date' => $adjustment->original_due_date?->toDateString(),
+                'rescheduled_due_date' => $adjustment->rescheduled_due_date?->toDateString(),
+                'expected_amount' => number_format((float) $adjustment->expected_amount, 2, '.', ''),
+                'interest_added' => number_format((float) $adjustment->interest_added, 2, '.', ''),
+            ])->values()->all()),
             'installment_records' => $this->whenLoaded('installmentRecords', fn () => $this->installmentRecords->sortBy('installment_number')->values()->map(fn ($r) => [
                 'id' => $r->id,
                 'loan_cycle_id' => $r->loan_cycle_id,
