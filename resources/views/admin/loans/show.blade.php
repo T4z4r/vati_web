@@ -43,8 +43,9 @@
         @php($lastHolidayRepayment = $loan->installments->filter(fn ($item) => !in_array($item->status, ['paid', 'waived']) && (float) $item->total_due - (float) $item->total_paid - (float) $item->interest_exemption > 0.009)->sortByDesc('installment_number')->first() ?? $loan->installments->sortByDesc('installment_number')->first())
         <div class="card" style="margin-top:16px">
             <div class="card-head"><h2>{{ __('Holiday repayment adjustments') }}</h2><span>{{ __('Holiday interest is charged on the last unpaid repayment') }}@if($lastHolidayRepayment) · #{{ $lastHolidayRepayment->installment_number }} · {{ $lastHolidayRepayment->due_date->format('d M Y') }}@endif</span></div>
+            <div class="card-body"><p class="muted">{{ __('An earlier holiday can shift an installment onto a later holiday. The originally scheduled date shown here is not necessarily the holiday date.') }}</p></div>
             <div class="table-wrap"><table>
-                <thead><tr><th>{{ __('Holiday') }}</th><th>{{ __('Affected installments') }}</th><th>{{ __('Expected total') }}</th><th>{{ __('Original due date(s)') }}</th><th>{{ __('Rescheduled date(s)') }}</th><th>{{ __('Holiday interest added') }}</th><th>{{ __('Charged on final repayment') }}</th></tr></thead>
+                <thead><tr><th>{{ __('Holiday date') }}</th><th>{{ __('Affected installments') }}</th><th>{{ __('Expected total') }}</th><th>{{ __('Originally scheduled date(s)') }}</th><th>{{ __('Rescheduled date(s)') }}</th><th>{{ __('Holiday interest added') }}</th><th>{{ __('Charged on final repayment') }}</th></tr></thead>
                 <tbody>@foreach($loan->holidayRepaymentAdjustments->groupBy(fn ($adjustment) => $adjustment->holiday_date->toDateString()) as $holidayAdjustments)
                     @php($holidayAdjustment = $holidayAdjustments->first())
                     <tr>

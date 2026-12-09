@@ -83,9 +83,9 @@
             <a class="btn btn-sm btn-secondary" href="{{ route('admin.loans.show', $application->loan) }}">{{ __('View loan') }}</a>
         </div>
         <div class="card-body">
-            <p class="muted">{{ __('Holiday interest is charged on the last unpaid repayment.') }}</p>
+            <p class="muted">{{ __('Holiday interest is charged on the last unpaid repayment. An earlier holiday can shift an installment onto a later holiday, so its originally scheduled date may be different from the holiday date shown.') }}</p>
             <div class="table-wrap"><table>
-                <thead><tr><th>{{ __('Holiday') }}</th><th>{{ __('Affected installments') }}</th><th>{{ __('Expected total') }}</th><th>{{ __('Original due date(s)') }}</th><th>{{ __('Rescheduled date(s)') }}</th><th>{{ __('Holiday interest added') }}</th><th>{{ __('Charged on final repayment') }}</th></tr></thead>
+                <thead><tr><th>{{ __('Holiday date') }}</th><th>{{ __('Affected installments') }}</th><th>{{ __('Expected total') }}</th><th>{{ __('Originally scheduled date(s)') }}</th><th>{{ __('Rescheduled date(s)') }}</th><th>{{ __('Holiday interest added') }}</th><th>{{ __('Charged on final repayment') }}</th></tr></thead>
                 <tbody>@foreach($application->loan->holidayRepaymentAdjustments->groupBy(fn ($adjustment) => $adjustment->holiday_date->toDateString()) as $holidayAdjustments)
                     @php($holidayAdjustment = $holidayAdjustments->first())
                     <tr>
