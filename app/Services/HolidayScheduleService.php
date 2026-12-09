@@ -31,6 +31,7 @@ class HolidayScheduleService
             $previous = null;
             $changed = 0;
             $holidayImpacts = [];
+            $unprocessedInstallmentIds = [];
             foreach ($loan->installments()->orderBy('installment_number')->lockForUpdate()->get() as $installment) {
                 $currentDueDate = CarbonImmutable::parse($installment->due_date);
                 $originalDueDate = CarbonImmutable::parse($installment->original_due_date ?? $installment->due_date);
@@ -38,17 +39,23 @@ class HolidayScheduleService
                     && ! in_array($installment->status, ['paid', 'waived']);
                 $processSchedule = $includePaid || $unpaid || $capturePaidHistory;
                 $reschedule = $includePaid || $unpaid;
+                if (! $processSchedule) {
+                    $unprocessedInstallmentIds[] = $installment->id;
+                }
                 $date = $processSchedule ? $originalDueDate : $currentDueDate;
-                $impactedHolidayDates = [];
+                $impactedHolidayDates = $processSchedule && isset($holidays[$originalDueDate->toDateString()])
+                    ? [$originalDueDate->toDateString()]
+                    : [];
                 if ($processSchedule) {
                     while ($previous && $date->lte($previous)) {
-                        if (isset($holidays[$date->toDateString()])) {
-                            $impactedHolidayDates[] = $date->toDateString();
-                        }
                         $date = $date->addWeek();
                     }
                     while (isset($holidays[$date->toDateString()])) {
-                        $impactedHolidayDates[] = $date->toDateString();
+                        $holidayDate = $date->toDateString();
+                        if (isset($holidays[$originalDueDate->toDateString()])
+                            && $holidayDate !== $originalDueDate->toDateString()) {
+                            $impactedHolidayDates[] = $holidayDate;
+                        }
                         $date = $date->addWeek();
                     }
                     if ($reschedule && ! $date->isSameDay($currentDueDate)) {
@@ -67,6 +74,20 @@ class HolidayScheduleService
                 }
                 $previous = $date;
             }
+            $validImpactKeys = collect($holidayImpacts)
+                ->flatMap(fn ($impacts, $holidayDate) => collect($impacts)->map(
+                    fn ($impact) => $impact['installment']->id.'|'.$holidayDate
+                ))
+                ->all();
+            HolidayRepaymentAdjustment::where('loan_id', $loan->id)
+                ->lockForUpdate()
+                ->get()
+                ->each(function (HolidayRepaymentAdjustment $adjustment) use ($validImpactKeys, $unprocessedInstallmentIds) {
+                    if (! in_array($adjustment->loan_installment_id, $unprocessedInstallmentIds, true)
+                        && ! in_array($adjustment->loan_installment_id.'|'.$adjustment->holiday_date->toDateString(), $validImpactKeys, true)) {
+                        $adjustment->delete();
+                    }
+                });
             // Older production rows may retain the holiday-interest total after
             // their per-date adjustment records were removed. Reuse that accrued
             // amount when recreating history instead of charging it a second time.
