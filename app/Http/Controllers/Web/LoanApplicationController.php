@@ -14,6 +14,7 @@ use App\Services\ApplicationDetailService;
 use App\Services\ExportService;
 use App\Services\LoanApprovalService;
 use App\Services\LoanCalculatorService;
+use App\Services\HolidayScheduleService;
 use App\Services\MissingLoanService;
 use App\Services\OnboardingService;
 use App\Services\SecurityDeductionCorrectionService;
@@ -250,7 +251,7 @@ class LoanApplicationController extends Controller
         return redirect()->route('admin.loan-applications.show', $loanApplication)->with('success', 'Draft loan application updated.');
     }
 
-    public function show(LoanApplication $loanApplication, LoanCalculatorService $calculator, SecurityDeductionCorrectionService $securityCorrection)
+    public function show(LoanApplication $loanApplication, LoanCalculatorService $calculator, SecurityDeductionCorrectionService $securityCorrection, HolidayScheduleService $holidaySchedules)
     {
         $loanApplication->load([
             'member.kyc', 'member.nominees', 'member.familyMembers', 'member.securityAccount', 'member.assets.assetType',
@@ -259,6 +260,11 @@ class LoanApplicationController extends Controller
             'approvals.user', 'groupWitnesses.member', 'loan.disbursement', 'loan.holidayRepaymentAdjustments', 'loan.installments', 'term', 'guarantors',
             'documents.uploader', 'documents.verifier', 'cancellation', 'assignedCreditOfficer', 'latestCreditReview.reviewer',
         ]);
+        if ($loanApplication->loan && $loanApplication->loan->installments->isNotEmpty()) {
+            $holidaySchedules->correct($loanApplication->loan, false, true);
+            $holidaySchedules->ensureHolidayInterestOnFinalUnpaidInstallment($loanApplication->loan);
+            $loanApplication->load(['loan.holidayRepaymentAdjustments', 'loan.installments']);
+        }
         $used = $loanApplication->groupWitnesses->pluck('member_id')->push($loanApplication->member_id);
         $eligible = $loanApplication->group->members()->where('status', 'active')->whereNotIn('id', $used)->whereHas('activeGroupMembership', fn ($q) => $q->where('group_id', $loanApplication->group_id))->orderBy('first_name')->get();
         $securityCredit = (float) ($loanApplication->member?->securityAccount?->balance ?? 0);

@@ -150,13 +150,23 @@ class HolidayController extends Controller
         }
 
         $processed = 0;
+        $reconciled = 0;
         $skipped = 0;
         $changedInstallments = 0;
-        Loan::whereHas('disbursement')->whereHas('installments')->chunkById(100, function ($loans) use ($service, &$processed, &$skipped, &$changedInstallments) {
+        Loan::whereHas('disbursement')->whereHas('installments')->chunkById(100, function ($loans) use ($service, &$processed, &$reconciled, &$skipped, &$changedInstallments) {
             foreach ($loans as $loan) {
                 $changed = $service->rebuild($loan);
                 if ($changed === null) {
-                    $skipped++;
+                    // Preserve posted payments, but still reconstruct missing
+                    // holiday rows and reuse any already accrued holiday interest.
+                    $service->correct($loan, false, true);
+                    $recordedInterest = round((float) HolidayRepaymentAdjustment::where('loan_id', $loan->id)->sum('interest_added'), 2);
+                    $accruedInterest = round((float) ($loan->fresh()->holiday_interest_amount ?? 0), 2);
+                    if ($accruedInterest - $recordedInterest > 0.009) {
+                        $skipped++;
+                    } else {
+                        $reconciled++;
+                    }
                     continue;
                 }
 
@@ -169,11 +179,12 @@ class HolidayController extends Controller
             'from' => CarbonImmutable::parse($firstDate)->toDateString(),
             'to' => CarbonImmutable::parse($lastDate)->toDateString(),
             'rebuilt_loans' => $processed,
+            'payment_history_loans_reconciled' => $reconciled,
             'skipped_loans' => $skipped,
             'changed_installments' => $changedInstallments,
         ])->log('All eligible disbursed-loan holiday schedules rebuilt from original due dates');
 
-        return back()->with('success', "{$processed} loan schedules rebuilt using the current holiday calendar; {$changedInstallments} repayment dates changed. {$skipped} loans were skipped because payments or unattributed holiday interest require manual review.");
+        return back()->with('success', "{$processed} loan schedules rebuilt using the current holiday calendar; {$changedInstallments} repayment dates changed. {$reconciled} loans with payment history were reconciled without changing posted payments. {$skipped} loans were skipped because their holiday interest could not be matched safely.");
     }
 
     public function correct(Request $request, HolidayScheduleService $service)

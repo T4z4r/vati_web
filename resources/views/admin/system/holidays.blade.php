@@ -41,7 +41,7 @@
             <div class="modal-header"><h2 class="modal-title" id="rebuildAllHolidaySchedulesTitle">{{ __('Rebuild all holiday schedules') }}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
             <div class="modal-body">
                 <p>{{ __('This clears prior holiday reschedules and accrued holiday charges for eligible disbursed loans, restores each installment to its saved original due date, and reapplies the current holiday calendar.') }}</p>
-                <p class="muted">{{ __('Loans with payments, paid installments, or holiday charges that cannot be matched to adjustment records are skipped so posted payments are not changed. Correct the holiday calendar before rebuilding.') }}</p>
+                <p class="muted">{{ __('Loans with payment history are reconciled without changing posted payments, and missing holiday details reuse interest already accrued. Loans with holiday charges that still cannot be matched are reported for review. Correct the holiday calendar before rebuilding.') }}</p>
             </div>
             <div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">{{ __('Cancel') }}</button><button class="btn btn-primary">{{ __('Rebuild eligible schedules') }}</button></div>
         </form>

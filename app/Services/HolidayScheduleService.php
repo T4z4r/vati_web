@@ -23,9 +23,9 @@ class HolidayScheduleService
         return $date;
     }
 
-    public function correct(Loan $loan, bool $includePaid = false): int
+    public function correct(Loan $loan, bool $includePaid = false, bool $capturePaidHistory = false): int
     {
-        return DB::transaction(function () use ($loan, $includePaid) {
+        return DB::transaction(function () use ($loan, $includePaid, $capturePaidHistory) {
             $loan = Loan::whereKey($loan->id)->lockForUpdate()->firstOrFail();
             $holidays = Holiday::pluck('name', 'date')->all();
             $previous = null;
@@ -36,9 +36,11 @@ class HolidayScheduleService
                 $originalDueDate = CarbonImmutable::parse($installment->original_due_date ?? $installment->due_date);
                 $unpaid = (float) $installment->total_due - (float) $installment->total_paid - (float) $installment->interest_exemption > 0.009
                     && ! in_array($installment->status, ['paid', 'waived']);
-                $date = ($includePaid || $unpaid) ? $originalDueDate : $currentDueDate;
+                $processSchedule = $includePaid || $unpaid || $capturePaidHistory;
+                $reschedule = $includePaid || $unpaid;
+                $date = $processSchedule ? $originalDueDate : $currentDueDate;
                 $impactedHolidayDates = [];
-                if ($includePaid || $unpaid) {
+                if ($processSchedule) {
                     while ($previous && $date->lte($previous)) {
                         if (isset($holidays[$date->toDateString()])) {
                             $impactedHolidayDates[] = $date->toDateString();
@@ -49,7 +51,7 @@ class HolidayScheduleService
                         $impactedHolidayDates[] = $date->toDateString();
                         $date = $date->addWeek();
                     }
-                    if (! $date->isSameDay($currentDueDate)) {
+                    if ($reschedule && ! $date->isSameDay($currentDueDate)) {
                         $installment->update(['due_date' => $date]);
                         $changed++;
                     }
@@ -65,6 +67,11 @@ class HolidayScheduleService
                 }
                 $previous = $date;
             }
+            // Older production rows may retain the holiday-interest total after
+            // their per-date adjustment records were removed. Reuse that accrued
+            // amount when recreating history instead of charging it a second time.
+            $recordedInterest = round((float) HolidayRepaymentAdjustment::where('loan_id', $loan->id)->sum('interest_added'), 2);
+            $unallocatedInterest = max(0, round((float) ($loan->holiday_interest_amount ?? 0) - $recordedInterest, 2));
             $interestToAdd = 0;
             foreach ($holidayImpacts as $holidayDate => $impacts) {
                 $chargeable = collect($impacts)->contains(fn ($impact) => $impact['chargeable']);
@@ -85,10 +92,16 @@ class HolidayScheduleService
                         ]);
                     }
 
-                    if ($chargeable && ! $alreadyCharged && ! $feeAssigned) {
-                        $record->interest_added = self::INTEREST_PER_HOLIDAY;
-                        $interestToAdd += self::INTEREST_PER_HOLIDAY;
-                        $feeAssigned = true;
+                    if (! $alreadyCharged && ! $feeAssigned) {
+                        if ($unallocatedInterest >= self::INTEREST_PER_HOLIDAY) {
+                            $record->interest_added = self::INTEREST_PER_HOLIDAY;
+                            $unallocatedInterest -= self::INTEREST_PER_HOLIDAY;
+                            $feeAssigned = true;
+                        } elseif ($chargeable) {
+                            $record->interest_added = self::INTEREST_PER_HOLIDAY;
+                            $interestToAdd += self::INTEREST_PER_HOLIDAY;
+                            $feeAssigned = true;
+                        }
                     }
                     $record->fill([
                         'loan_id' => $loan->id,
