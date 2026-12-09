@@ -136,6 +136,31 @@ class HolidayScheduleTest extends TestCase
         $this->assertEquals(2500, (float) $loan->fresh()->holiday_interest_amount);
     }
 
+    public function test_existing_holiday_interest_is_restored_to_the_final_unpaid_installment_once(): void
+    {
+        SystemSetting::set('forward_holiday_repayments', '1');
+        $loan = $this->loan($this->fixtures(), 'HOL-REPAIR');
+        $loan->product->update(['repayment_frequency' => 'weekly']);
+        app(RepaymentScheduleService::class)->generate($loan, Carbon::parse('2026-10-14'));
+
+        $last = $loan->installments()->orderByDesc('installment_number')->first();
+        $expectedTotalDue = (float) $last->total_due;
+        $expectedInterestDue = (float) $last->interest_due;
+        $last->update([
+            'total_due' => $expectedTotalDue - 2500,
+            'interest_due' => $expectedInterestDue - 2500,
+        ]);
+
+        $service = app(HolidayScheduleService::class);
+        $service->ensureHolidayInterestOnFinalUnpaidInstallment($loan);
+        $this->assertEquals($expectedTotalDue, (float) $last->fresh()->total_due);
+        $this->assertEquals($expectedInterestDue, (float) $last->fresh()->interest_due);
+
+        $service->ensureHolidayInterestOnFinalUnpaidInstallment($loan);
+        $this->assertEquals($expectedTotalDue, (float) $last->fresh()->total_due);
+        $this->assertEquals(2500, (float) $loan->fresh()->holiday_interest_amount);
+    }
+
     public function test_import_is_repeatable_and_includes_easter(): void
     {
         $service = app(HolidayScheduleService::class);

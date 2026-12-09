@@ -74,12 +74,18 @@
         </div><br>
     @endif
     <div class="grid-2">
+        @php($holidayAdjustmentsByDate = $loan->holidayRepaymentAdjustments->groupBy(fn ($adjustment) => $adjustment->holiday_date->toDateString()))
+        @php($ledgerHolidayInterest = (float) $loan->holidayRepaymentAdjustments->sum('interest_added'))
+        @php($holidayInterestTotal = $ledgerHolidayInterest > 0 ? $ledgerHolidayInterest : (float) ($loan->holiday_interest_amount ?? 0))
         <div>
             <div class="card">
                 <div class="card-head">
                     <h2>{{ __('Repayment schedule') }}</h2>
                     <span>{{ $loan->installments->where('status', 'paid')->count() }} / {{ $loan->number_of_installments }}
                         {{ __('paid') }}</span>
+                    @if($holidayInterestTotal > 0 || $holidayAdjustmentsByDate->isNotEmpty())
+                        <button class="btn btn-sm btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#holidayInterestBreakdown">{{ __('Holiday interest breakdown') }}</button>
+                    @endif
                 </div>
                 <div class="table-wrap">
                     <table>
@@ -97,7 +103,6 @@
                         </thead>
                         <tbody>
                             @php($lastUnpaidInstallment = $loan->installments->filter(fn ($installment) => !in_array($installment->status, ['paid', 'waived']) && (float) $installment->total_due - (float) $installment->total_paid - (float) $installment->interest_exemption > 0.009)->sortByDesc('installment_number')->first())
-                            @php($holidayInterestTotal = (float) ($loan->holiday_interest_amount ?? 0))
                             @php($normalLoanInterest = max(0, (float) $loan->interest_amount - $holidayInterestTotal))
                             @php($scheduledHolidayInterest = max(0, (float) $loan->installments->sum('interest_due') - $normalLoanInterest))
                             @php($unallocatedHolidayInterest = max(0, round($holidayInterestTotal - $scheduledHolidayInterest, 2)))
@@ -159,6 +164,41 @@
                     </table>
                 </div>
             </div><br>
+            @if($holidayInterestTotal > 0 || $holidayAdjustmentsByDate->isNotEmpty())
+                <div class="modal fade" id="holidayInterestBreakdown" tabindex="-1" aria-labelledby="holidayInterestBreakdownTitle" aria-hidden="true">
+                    <div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+                        <div class="modal-header">
+                            <div>
+                                <h2 class="modal-title" id="holidayInterestBreakdownTitle">{{ __('Holiday interest breakdown') }}</h2>
+                                <p class="muted mb-0">{{ __('Interest is charged once for each distinct holiday date that moves a repayment.') }}</p>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            @if($holidayAdjustmentsByDate->isNotEmpty())
+                                <div class="table-wrap"><table>
+                                    <thead><tr><th>{{ __('Holiday') }}</th><th>{{ __('Interest accrued') }}</th><th>{{ __('Affected installments') }}</th><th>{{ __('Original due dates') }}</th><th>{{ __('Rescheduled dates') }}</th></tr></thead>
+                                    <tbody>
+                                        @foreach($holidayAdjustmentsByDate as $holidayDateAdjustments)
+                                            @php($holidayAdjustment = $holidayDateAdjustments->first())
+                                            <tr>
+                                                <td>{{ $holidayAdjustment->holiday_name }} · {{ $holidayAdjustment->holiday_date->format('d M Y') }}</td>
+                                                <td class="money">TZS {{ number_format((float) $holidayDateAdjustments->sum('interest_added'), 2) }}</td>
+                                                <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->installment->installment_number)->unique()->implode(', ') }}</td>
+                                                <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->original_due_date->format('d M Y'))->unique()->implode(', ') }}</td>
+                                                <td>{{ $holidayDateAdjustments->map(fn ($adjustment) => $adjustment->rescheduled_due_date->format('d M Y'))->unique()->implode(', ') }}</td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                    <tfoot><tr><th>{{ __('Total accrued') }}</th><th class="money">TZS {{ number_format($ledgerHolidayInterest, 2) }}</th><th colspan="3"></th></tr></tfoot>
+                                </table></div>
+                            @else
+                                <p>{{ __('This loan has TZS :amount in holiday interest, but no holiday adjustment records are available to identify the dates.', ['amount' => number_format($holidayInterestTotal, 2)]) }}</p>
+                            @endif
+                        </div>
+                    </div></div>
+                </div>
+            @endif
             <div class="card">
                 <div class="card-head">
                     <h2>{{ __('Payment history') }}</h2>

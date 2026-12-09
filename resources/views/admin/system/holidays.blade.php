@@ -61,7 +61,7 @@
             @csrf
             <div class="modal-header"><h2 class="modal-title" id="importHolidaysTitle">{{ __('Import Tanzania holidays') }}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
             <div class="modal-body">
-                <p class="muted">{{ __('Adds fixed public holidays, Good Friday and Easter Monday. Add the officially confirmed dates for Eid al-Fitr, Eid al-Hajj, Maulid and specially declared holidays separately. Existing dates are preserved.') }}</p>
+                <p class="muted">{{ __('Adds Tanzania’s fixed public holidays and the calculated Good Friday and Easter Monday dates. The Public Holidays Act also observes two days of Id-ul-Fitr, one day of Id-el-Haj and Maulidi. These lunar dates must be entered after official confirmation; do not use estimates. Add any specially proclaimed public holidays separately. Existing dates are preserved.') }}</p>
                 <label>{{ __('Year') }}<input type="number" name="year" min="2000" max="2100" value="{{ old('year', now()->year) }}" required></label>
             </div>
             <div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">{{ __('Cancel') }}</button><button class="btn btn-primary">{{ __('Import holidays') }}</button></div>

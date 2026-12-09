@@ -144,12 +144,28 @@ class HolidayScheduleService
     {
         DB::transaction(function () use ($loan) {
             $loan = Loan::whereKey($loan->id)->lockForUpdate()->firstOrFail();
-            $holidayInterest = round((float) ($loan->holiday_interest_amount ?? 0), 2);
+            $holidayInterest = round((float) HolidayRepaymentAdjustment::where('loan_id', $loan->id)->sum('interest_added'), 2);
             if ($holidayInterest <= 0) {
                 return;
             }
 
+            $loanHolidayInterest = round((float) ($loan->holiday_interest_amount ?? 0), 2);
+            $unrecordedLoanCharge = max(0, round($holidayInterest - $loanHolidayInterest, 2));
+            if ($unrecordedLoanCharge > 0.009) {
+                $loan->interest_amount = round((float) $loan->interest_amount + $unrecordedLoanCharge, 2);
+                $loan->interest_balance = round((float) $loan->interest_balance + $unrecordedLoanCharge, 2);
+                $loan->total_repayment = round((float) $loan->total_repayment + $unrecordedLoanCharge, 2);
+                $loan->total_balance = round((float) $loan->total_balance + $unrecordedLoanCharge, 2);
+                $loan->holiday_interest_amount = $holidayInterest;
+                $loan->save();
+            }
+
             $installments = $loan->installments()->orderBy('installment_number')->lockForUpdate()->get();
+            $normalInterest = max(0, round((float) $loan->interest_amount - $holidayInterest, 2));
+            $scheduledInterest = (float) $installments->sum('interest_due');
+            $expectedScheduledInterest = round($normalInterest + $holidayInterest, 2);
+            $missingInterest = max(0, round($expectedScheduledInterest - $scheduledInterest, 2));
+
             $lastUnpaid = $installments->filter(fn ($installment) =>
                 ! in_array($installment->status, ['paid', 'waived'])
                 && (float) $installment->total_due - (float) $installment->total_paid - (float) $installment->interest_exemption > 0.009
@@ -158,25 +174,13 @@ class HolidayScheduleService
                 return;
             }
 
-            $normalInterest = max(0, round((float) $loan->interest_amount - $holidayInterest, 2));
-            $scheduledInterest = (float) $installments->sum('interest_due');
-            $holidayInterestAlreadyScheduled = min($holidayInterest, max(0, round($scheduledInterest - $normalInterest, 2)));
-            $missingInterest = round($holidayInterest - $holidayInterestAlreadyScheduled, 2);
-            $missingDue = 0.0;
-
+            $dueFromComponents = round((float) $lastUnpaid->principal_due + (float) $lastUnpaid->interest_due, 2);
+            $missingDue = max($missingInterest, round($dueFromComponents - (float) $lastUnpaid->total_due, 2));
             if ($missingInterest > 0.009) {
                 $lastUnpaid->interest_due = round((float) $lastUnpaid->interest_due + $missingInterest, 2);
-                $lastUnpaid->total_due = round((float) $lastUnpaid->total_due + $missingInterest, 2);
-                $missingDue = $missingInterest;
-            } else {
-                $expectedDue = round((float) $lastUnpaid->principal_due + (float) $lastUnpaid->interest_due, 2);
-                $missingDue = max(0, round($expectedDue - (float) $lastUnpaid->total_due, 2));
-                if ($missingDue > 0.009) {
-                    $lastUnpaid->total_due = round((float) $lastUnpaid->total_due + $missingDue, 2);
-                }
             }
-
             if ($missingDue > 0.009) {
+                $lastUnpaid->total_due = round((float) $lastUnpaid->total_due + $missingDue, 2);
                 $lastUnpaid->save();
 
                 foreach ($installments as $installment) {
@@ -191,7 +195,8 @@ class HolidayScheduleService
 
     public function importTanzania(int $year): void
     {
-        // Fixed dates: Bank of Tanzania public holiday calendar.
+        // Fixed URT public-holiday dates. Lunar holidays and presidential
+        // proclamations must be entered after official confirmation.
         $dates = [
             '01-01' => "New Year's Day", '01-12' => 'Zanzibar Revolution Day',
             '04-07' => 'Karume Day', '04-26' => 'Union Day', '05-01' => "Workers' Day",
