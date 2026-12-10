@@ -15,8 +15,36 @@
         <div class="head-actions">
             <a class="btn btn-secondary" href="{{ route('admin.loans.index') }}"><span class="ph ph-arrow-left" aria-hidden="true"></span> {{ __('Back') }}</a>
             <span class="badge {{ $status }}">{{ __(ucwords(str_replace('_', ' ', $status))) }}</span>
+            @hasanyrole('super_admin|head_office_admin')
+                @if($loan->installments->isNotEmpty())
+                    <button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#correctLoanHolidayScheduleModal">{{ __('Correct holiday schedule') }}</button>
+                @endif
+            @endhasanyrole
         </div>
     </div>
+    @hasanyrole('super_admin|head_office_admin')
+        @if($loan->installments->isNotEmpty())
+            <div class="modal fade" id="correctLoanHolidayScheduleModal" tabindex="-1" aria-labelledby="correctLoanHolidayScheduleTitle" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+                    <form method="POST" action="{{ route('admin.loans.holiday-correction', $loan) }}">
+                        @csrf
+                        <div class="modal-header">
+                            <h2 class="modal-title" id="correctLoanHolidayScheduleTitle">{{ __('Correct holiday schedule') }}</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <p>{{ __('Recalculate holiday dates and charges for this loan using the current Tanzania holiday calendar. Holiday interest remains on the final unpaid repayment.') }}</p>
+                            <p class="muted">{{ __('Posted payments are preserved. Confirm that the holiday calendar is correct before proceeding.') }}</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" type="button" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
+                            <button class="btn btn-primary">{{ __('Correct this loan') }}</button>
+                        </div>
+                    </form>
+                </div></div>
+            </div>
+        @endif
+    @endhasanyrole
     <div class="stats">
         <div class="stat gold"><small>{{ __('Principal') }}</small><strong>TZS
                 {{ number_format($loan->principal_amount) }}</strong></div>

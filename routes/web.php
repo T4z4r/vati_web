@@ -108,6 +108,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'branch.access'])->g
     Route::get('loans', [LoanController::class, 'index'])->name('loans.index')->middleware('permission:view-loans');
     Route::get('loans/overdue', [LoanController::class, 'overdue'])->name('loans.overdue')->middleware('permission:view-loans');
     Route::get('loans/{loan}', [LoanController::class, 'show'])->name('loans.show')->middleware('permission:view-loans');
+    Route::post('loans/{loan}/holiday-correction', [LoanController::class, 'correctHolidaySchedule'])->name('loans.holiday-correction')->middleware('role:super_admin|head_office_admin');
     Route::post('loans/{loan}/disburse', [LoanController::class, 'disburse'])->name('loans.disburse')->middleware('permission:disburse-loans');
     Route::post('loans/{loan}/settle', [LoanController::class, 'settle'])->name('loans.settle')->middleware('permission:settle-loans');
     Route::post('loans/{loan}/cycles', [LoanController::class, 'storeCycle'])->name('loans.cycles.store')->middleware('permission:edit-loans');

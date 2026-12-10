@@ -49,9 +49,14 @@ class LoanController extends ApiController
         $this->synchronizeSchedule($loan, $holidaySchedules);
         $loan->refresh();
         $installments = $loan->installments()->with('allocations.payment')->orderBy('installment_number')->get();
-        $adjustmentsByInstallment = $loan->holidayRepaymentAdjustments()
-            ->orderBy('holiday_date')->get()->groupBy('loan_installment_id');
         $holidayInterest = (float) $loan->holidayRepaymentAdjustments()->sum('interest_added');
+        if ($holidayInterest <= 0) {
+            $holidayInterest = (float) ($loan->holiday_interest_amount ?? 0);
+        }
+        $holidayInterestInstallment = $installments->filter(fn ($installment) =>
+            ! in_array($installment->status, ['paid', 'waived'])
+            && (float) $installment->total_due - (float) $installment->total_paid - (float) $installment->interest_exemption > 0.009
+        )->last() ?? $installments->last();
         $installmentData = $installments->map(fn ($installment) => [
             'id' => $installment->id,
             'installment_number' => $installment->installment_number,
@@ -63,17 +68,22 @@ class LoanController extends ApiController
             'total_paid' => number_format((float) $installment->total_paid, 2, '.', ''),
             'interest_exemption' => number_format((float) $installment->interest_exemption, 2, '.', ''),
             'balance' => number_format(max(0, (float) $installment->total_due - (float) $installment->total_paid - (float) $installment->interest_exemption), 2, '.', ''),
+            'holiday_interest_added' => number_format($holidayInterestInstallment && $installment->id === $holidayInterestInstallment->id ? $holidayInterest : 0, 2, '.', ''),
             'status' => $installment->status,
-            'holiday_adjustments' => $adjustmentsByInstallment->get($installment->id, collect())->map(fn ($adjustment) => [
+            'allocations' => $installment->allocations,
+        ])->values();
+        $holidayAdjustments = $loan->holidayRepaymentAdjustments()->with('installment')->orderBy('holiday_date')->get()
+            ->map(fn ($adjustment) => [
                 'holiday_name' => $adjustment->holiday_name,
                 'holiday_date' => $adjustment->holiday_date?->toDateString(),
+                'affected_installment_number' => $adjustment->installment?->installment_number,
                 'original_due_date' => $adjustment->original_due_date?->toDateString(),
                 'rescheduled_due_date' => $adjustment->rescheduled_due_date?->toDateString(),
                 'interest_added' => number_format((float) $adjustment->interest_added, 2, '.', ''),
-            ])->values()->all(),
-        ])->values();
+                'charged_on_installment_number' => $holidayInterestInstallment?->installment_number,
+            ])->values();
 
-        return response()->json(['success' => true, 'data' => $installmentData, 'summary' => [
+        return response()->json(['success' => true, 'data' => $installmentData, 'holiday_adjustments' => $holidayAdjustments, 'summary' => [
             'loan_id' => $loan->id,
             'loan_number' => $loan->loan_number,
             'status' => $loan->effective_status->value,

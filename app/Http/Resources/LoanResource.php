@@ -9,6 +9,21 @@ class LoanResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $holidayAdjustmentsLoaded = $this->relationLoaded('holidayRepaymentAdjustments');
+        $holidayInterestTotal = $holidayAdjustmentsLoaded
+            ? (float) $this->holidayRepaymentAdjustments->sum('interest_added')
+            : (float) ($this->holiday_interest_amount ?? 0);
+        if ($holidayInterestTotal <= 0) {
+            $holidayInterestTotal = (float) ($this->holiday_interest_amount ?? 0);
+        }
+        $orderedInstallments = $this->relationLoaded('installments')
+            ? $this->installments->sortBy('installment_number')->values()
+            : collect();
+        $holidayInterestInstallment = $orderedInstallments->filter(fn ($installment) =>
+            ! in_array($installment->status, ['paid', 'waived'])
+            && (float) $installment->total_due - (float) $installment->total_paid - (float) $installment->interest_exemption > 0.009
+        )->last() ?? $orderedInstallments->last();
+
         $paidInstallments = $this->whenLoaded('installments', fn () => $this->installments->where('status', 'paid')->count());
         $repaymentProgress = $this->total_repayment > 0
             ? max(0, 100 - ($this->total_balance / $this->total_repayment) * 100)
@@ -42,7 +57,8 @@ class LoanResource extends JsonResource
             'principal_amount' => $this->principal_amount,
             'adjusted_principal_amount' => $this->adjusted_principal_amount,
             'interest_amount' => $this->interest_amount,
-            'holiday_interest_amount' => number_format((float) ($this->holiday_interest_amount ?? 0), 2, '.', ''),
+            'holiday_interest_amount' => number_format($holidayInterestTotal, 2, '.', ''),
+            'holiday_interest_charged_on_installment_number' => $holidayInterestInstallment?->installment_number,
             'principal_plus_interest' => number_format(round((float) $this->principal_amount + (float) $this->interest_amount, 2), 2, '.', ''),
             'total_repayment' => $this->total_repayment,
             'principal_balance' => $this->principal_balance,
@@ -73,7 +89,7 @@ class LoanResource extends JsonResource
             'disbursement_date' => $this->disbursement_date?->toDateString(),
             'first_payment_date' => $this->first_payment_date?->toDateString(),
             'maturity_date' => $this->maturity_date?->toDateString(),
-            'installments' => $this->whenLoaded('installments', fn () => $this->installments->sortBy('installment_number')->values()->map(fn ($i) => [
+            'installments' => $this->whenLoaded('installments', fn () => $orderedInstallments->map(fn ($i) => [
                 'id' => $i->id,
                 'installment_number' => $i->installment_number,
                 'original_due_date' => $i->original_due_date?->toDateString(),
@@ -86,18 +102,20 @@ class LoanResource extends JsonResource
                 'total_paid' => $i->total_paid,
                 'interest_exemption' => $i->interest_exemption,
                 'balance' => max(0, (float) $i->total_due - (float) $i->total_paid - (float) $i->interest_exemption),
+                'holiday_interest_added' => number_format($holidayInterestInstallment && $i->id === $holidayInterestInstallment->id ? $holidayInterestTotal : 0, 2, '.', ''),
                 'status' => $i->status,
             ])->all()),
             'holiday_adjustments' => $this->whenLoaded('holidayRepaymentAdjustments', fn () => $this->holidayRepaymentAdjustments->map(fn ($adjustment) => [
                 'id' => $adjustment->id,
                 'loan_installment_id' => $adjustment->loan_installment_id,
-                'installment_number' => $adjustment->installment?->installment_number,
+                'affected_installment_number' => $adjustment->installment?->installment_number,
                 'holiday_name' => $adjustment->holiday_name,
                 'holiday_date' => $adjustment->holiday_date?->toDateString(),
                 'original_due_date' => $adjustment->original_due_date?->toDateString(),
                 'rescheduled_due_date' => $adjustment->rescheduled_due_date?->toDateString(),
                 'expected_amount' => number_format((float) $adjustment->expected_amount, 2, '.', ''),
                 'interest_added' => number_format((float) $adjustment->interest_added, 2, '.', ''),
+                'charged_on_installment_number' => $holidayInterestInstallment?->installment_number,
             ])->values()->all()),
             'installment_records' => $this->whenLoaded('installmentRecords', fn () => $this->installmentRecords->sortBy('installment_number')->values()->map(fn ($r) => [
                 'id' => $r->id,

@@ -157,6 +157,25 @@ class LoanController extends Controller
         return view('admin.loans.show', ['loan' => $loan->refresh()->load(['member', 'product', 'group', 'application', 'installments', 'holidayRepaymentAdjustments', 'payments.allocations', 'disbursement', 'settlement', 'defaultNotices', 'clearance'])]);
     }
 
+    public function correctHolidaySchedule(Request $request, Loan $loan, HolidayScheduleService $holidaySchedules)
+    {
+        abort_unless($loan->installments()->exists(), 422, 'This loan does not have a repayment schedule to correct.');
+
+        $changedInstallments = $holidaySchedules->correct($loan, false, true);
+        $holidaySchedules->ensureHolidayInterestOnFinalUnpaidInstallment($loan);
+        $loan->refresh();
+
+        activity()->causedBy($request->user())->performedOn($loan)->withProperties([
+            'changed_installments' => $changedInstallments,
+            'holiday_interest_amount' => (float) $loan->holiday_interest_amount,
+        ])->log('Loan holiday repayment schedule corrected');
+
+        return redirect()->route('admin.loans.show', $loan)->with(
+            'success',
+            "Holiday schedule corrected for this loan. {$changedInstallments} repayment dates changed; TZS ".number_format((float) $loan->holiday_interest_amount, 2).' holiday interest is allocated to the final unpaid repayment.'
+        );
+    }
+
     public function disburse(Request $request, Loan $loan, DisbursementService $service)
     {
         $data = $request->validate(['method' => ['required', 'in:cash,mpesa,airtel_money,mixx,halopesa,bank_transfer'], 'recipient_number' => ['nullable', 'max:30'], 'reference_number' => ['nullable', 'max:100'], 'issued_date' => ['nullable', 'date']]);
