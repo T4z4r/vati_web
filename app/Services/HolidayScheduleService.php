@@ -245,6 +245,80 @@ class HolidayScheduleService
         }
     }
 
+    /**
+     * Move any holiday interest spread across scheduled repayments onto the
+     * final repayment. Loans with posted payments are left untouched because
+     * moving amounts from a paid installment would rewrite payment history.
+     */
+    public function normalizeHolidayInterestAllocation(Loan $loan): array
+    {
+        return DB::transaction(function () use ($loan) {
+            $loan = Loan::whereKey($loan->id)->lockForUpdate()->firstOrFail();
+            $installments = $loan->installments()->orderBy('installment_number')->lockForUpdate()->get();
+            if ($installments->isEmpty()) {
+                return ['changed' => false, 'skipped' => true];
+            }
+
+            if ($loan->payments()->exists() || $installments->contains(fn ($installment) =>
+                in_array($installment->status, ['paid', 'waived']) || (float) $installment->total_paid > 0.009
+            )) {
+                return ['changed' => false, 'skipped' => true];
+            }
+
+            $holidayInterest = max(
+                round((float) HolidayRepaymentAdjustment::where('loan_id', $loan->id)->sum('interest_added'), 2),
+                round((float) ($loan->holiday_interest_amount ?? 0), 2)
+            );
+            if ($holidayInterest <= 0) {
+                return ['changed' => false, 'skipped' => false];
+            }
+
+            $normalInterest = max(0, round((float) $loan->interest_amount - $holidayInterest, 2));
+            $baseRows = $normalInterest > 0.009
+                ? app(RepaymentScheduleService::class)->rows($loan)
+                : [];
+            $baseInterestTotal = round((float) collect($baseRows)->sum('interest_due'), 2);
+            $baseInterestByNumber = [];
+            $allocatedInterest = 0;
+            foreach ($installments as $index => $installment) {
+                $row = collect($baseRows)->firstWhere('installment_number', (int) $installment->installment_number);
+                if ($index === $installments->count() - 1) {
+                    $baseInterest = round($normalInterest - $allocatedInterest, 2);
+                } elseif ($normalInterest <= 0.009) {
+                    $baseInterest = 0;
+                } elseif ($baseInterestTotal > 0.009 && $row) {
+                    $baseInterest = round((float) $row['interest_due'] * $normalInterest / $baseInterestTotal, 2);
+                } else {
+                    $baseInterest = round($normalInterest / $installments->count(), 2);
+                }
+                $baseInterestByNumber[$installment->installment_number] = $baseInterest;
+                $allocatedInterest = round($allocatedInterest + $baseInterest, 2);
+            }
+
+            $finalInstallment = $installments->last();
+            $changed = false;
+            foreach ($installments as $installment) {
+                $baseInterest = (float) ($baseInterestByNumber[$installment->installment_number] ?? 0);
+                $targetInterest = round($baseInterest + ($installment->id === $finalInstallment->id ? $holidayInterest : 0), 2);
+                $interestDelta = round($targetInterest - (float) $installment->interest_due, 2);
+                $targetTotalDue = max(
+                    0,
+                    round((float) $installment->total_due + $interestDelta, 2),
+                    round((float) $installment->principal_due + $targetInterest, 2)
+                );
+
+                if (abs($interestDelta) > 0.009 || abs($targetTotalDue - (float) $installment->total_due) > 0.009) {
+                    $installment->interest_due = $targetInterest;
+                    $installment->total_due = $targetTotalDue;
+                    $installment->save();
+                    $changed = true;
+                }
+            }
+
+            return ['changed' => $changed, 'skipped' => false];
+        });
+    }
+
     public function ensureHolidayInterestOnFinalUnpaidInstallment(Loan $loan): void
     {
         DB::transaction(function () use ($loan) {

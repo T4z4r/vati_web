@@ -187,6 +187,34 @@ class HolidayController extends Controller
         return back()->with('success', "{$processed} loan schedules rebuilt using the current holiday calendar; {$changedInstallments} repayment dates changed. {$reconciled} loans with payment history were reconciled without changing posted payments. {$skipped} loans were skipped because their holiday interest could not be matched safely.");
     }
 
+    public function normalizeHolidayInterestAll(Request $request, HolidayScheduleService $service)
+    {
+        $normalized = 0;
+        $unchanged = 0;
+        $skipped = 0;
+
+        Loan::whereHas('disbursement')->whereHas('installments')->chunkById(100, function ($loans) use ($service, &$normalized, &$unchanged, &$skipped) {
+            foreach ($loans as $loan) {
+                $result = $service->normalizeHolidayInterestAllocation($loan);
+                if ($result['skipped']) {
+                    $skipped++;
+                } elseif ($result['changed']) {
+                    $normalized++;
+                } else {
+                    $unchanged++;
+                }
+            }
+        });
+
+        activity()->causedBy($request->user())->withProperties([
+            'normalized_loans' => $normalized,
+            'unchanged_loans' => $unchanged,
+            'skipped_loans' => $skipped,
+        ])->log('Holiday interest consolidated onto final repayments');
+
+        return back()->with('success', "Holiday interest was consolidated onto the final repayment for {$normalized} loans. {$unchanged} loans already had the correct allocation; {$skipped} loans with payment history or no schedule were skipped to preserve posted repayments.");
+    }
+
     public function correct(Request $request, HolidayScheduleService $service)
     {
         $data = $request->validate([

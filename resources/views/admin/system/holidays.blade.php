@@ -11,6 +11,7 @@
         <button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#importHolidaysModal">{{ __('Import holidays') }}</button>
         <button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#confirmAllHolidaysModal">{{ __('Confirm all holiday dates') }}</button>
         <button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#rebuildAllHolidaySchedulesModal">{{ __('Rebuild all holiday schedules') }}</button>
+        <button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#normalizeHolidayInterestModal">{{ __('Consolidate holiday interest') }}</button>
         <button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#viewExpectedRepaymentsModal">{{ __('View expected repayments') }}</button>
         <button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#correctHolidaySchedulesModal">{{ __('Correct schedules') }}</button>
         <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#addHolidayModal">{{ __('Add holiday') }}</button>
@@ -44,6 +45,20 @@
                 <p class="muted">{{ __('Loans with payment history are reconciled without changing posted payments, and missing holiday details reuse interest already accrued. Loans with holiday charges that still cannot be matched are reported for review. Correct the holiday calendar before rebuilding.') }}</p>
             </div>
             <div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">{{ __('Cancel') }}</button><button class="btn btn-primary">{{ __('Rebuild eligible schedules') }}</button></div>
+        </form>
+    </div></div>
+</div>
+
+<div class="modal fade" id="normalizeHolidayInterestModal" tabindex="-1" aria-labelledby="normalizeHolidayInterestTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form method="POST" action="{{ route('admin.system.holidays.normalize-interest') }}">
+            @csrf
+            <div class="modal-header"><h2 class="modal-title" id="normalizeHolidayInterestTitle">{{ __('Consolidate holiday interest') }}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <p>{{ __('This removes holiday-interest portions from earlier repayment installments and places the full holiday-interest amount on the final repayment for each disbursed loan.') }}</p>
+                <p class="muted">{{ __('Loans with posted payments or paid installments are skipped to preserve payment history. Use this after confirming the holiday calendar.') }}</p>
+            </div>
+            <div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">{{ __('Cancel') }}</button><button class="btn btn-primary">{{ __('Consolidate interest') }}</button></div>
         </form>
     </div></div>
 </div>

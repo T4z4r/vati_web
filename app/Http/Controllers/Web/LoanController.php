@@ -13,6 +13,7 @@ use App\Services\LoanRevertService;
 use App\Services\SettlementService;
 use App\Services\VatCorrectionService;
 use App\Services\HolidayScheduleService;
+use App\Services\MemberLoanSequenceService;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\Request;
@@ -147,14 +148,20 @@ class LoanController extends Controller
         );
     }
 
-    public function show(Loan $loan, HolidayScheduleService $holidaySchedules)
+    public function show(Loan $loan, HolidayScheduleService $holidaySchedules, MemberLoanSequenceService $loanSequences)
     {
         if ($loan->installments()->exists()) {
             $holidaySchedules->correct($loan, false, true);
         }
         $holidaySchedules->ensureHolidayInterestOnFinalUnpaidInstallment($loan);
+        $holidaySchedules->normalizeHolidayInterestAllocation($loan);
 
-        return view('admin.loans.show', ['loan' => $loan->refresh()->load(['member', 'product', 'group', 'application', 'installments', 'holidayRepaymentAdjustments', 'payments.allocations', 'disbursement', 'settlement', 'defaultNotices', 'clearance'])]);
+        $loanSequence = $loanSequences->number($loan->member, $loan);
+
+        return view('admin.loans.show', [
+            'loan' => $loan->refresh()->load(['member', 'product', 'group', 'application', 'installments', 'holidayRepaymentAdjustments', 'payments.allocations', 'disbursement', 'settlement', 'defaultNotices', 'clearance']),
+            'loanSequenceLabel' => $loanSequences->label($loanSequence),
+        ]);
     }
 
     public function correctHolidaySchedule(Request $request, Loan $loan, HolidayScheduleService $holidaySchedules)
@@ -163,16 +170,19 @@ class LoanController extends Controller
 
         $changedInstallments = $holidaySchedules->correct($loan, false, true);
         $holidaySchedules->ensureHolidayInterestOnFinalUnpaidInstallment($loan);
+        $allocation = $holidaySchedules->normalizeHolidayInterestAllocation($loan);
         $loan->refresh();
 
         activity()->causedBy($request->user())->performedOn($loan)->withProperties([
             'changed_installments' => $changedInstallments,
+            'holiday_interest_allocation_changed' => $allocation['changed'],
+            'holiday_interest_allocation_skipped' => $allocation['skipped'],
             'holiday_interest_amount' => (float) $loan->holiday_interest_amount,
         ])->log('Loan holiday repayment schedule corrected');
 
         return redirect()->route('admin.loans.show', $loan)->with(
             'success',
-            "Holiday schedule corrected for this loan. {$changedInstallments} repayment dates changed; TZS ".number_format((float) $loan->holiday_interest_amount, 2).' holiday interest is allocated to the final unpaid repayment.'
+            "Holiday schedule corrected for this loan. {$changedInstallments} repayment dates changed; holiday interest consolidation ".($allocation['skipped'] ? 'was skipped because payment history exists' : ($allocation['changed'] ? 'was applied to the final repayment' : 'was already correct')).'.'
         );
     }
 

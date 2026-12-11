@@ -40,6 +40,7 @@ class LoanApplicationController extends ApiController
         if ($loanApplication->loan && $loanApplication->loan->installments()->exists()) {
             $holidaySchedules->correct($loanApplication->loan, false, true);
             $holidaySchedules->ensureHolidayInterestOnFinalUnpaidInstallment($loanApplication->loan);
+            $holidaySchedules->normalizeHolidayInterestAllocation($loanApplication->loan);
             $loan = $loanApplication->loan->refresh()->load([
                 'member', 'product', 'group', 'installments',
                 'holidayRepaymentAdjustments', 'payments.allocations', 'disbursement',

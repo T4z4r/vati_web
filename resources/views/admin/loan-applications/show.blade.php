@@ -18,6 +18,7 @@
             <p class="eyebrow">{{ $application->application_number }}</p>
             <h1>{{ $application->member->first_name }} {{ $application->member->last_name }}</h1>
             <p>{{ $application->product->name }} · {{ $application->group->group_name }}</p>
+            <p><strong>{{ $loanSequenceLabel }}</strong></p>
         </div>
     </div>
     <div class="head-actions">

@@ -15,6 +15,7 @@ use App\Services\ExportService;
 use App\Services\LoanApprovalService;
 use App\Services\LoanCalculatorService;
 use App\Services\HolidayScheduleService;
+use App\Services\MemberLoanSequenceService;
 use App\Services\MissingLoanService;
 use App\Services\OnboardingService;
 use App\Services\SecurityDeductionCorrectionService;
@@ -251,7 +252,7 @@ class LoanApplicationController extends Controller
         return redirect()->route('admin.loan-applications.show', $loanApplication)->with('success', 'Draft loan application updated.');
     }
 
-    public function show(LoanApplication $loanApplication, LoanCalculatorService $calculator, SecurityDeductionCorrectionService $securityCorrection, HolidayScheduleService $holidaySchedules)
+    public function show(LoanApplication $loanApplication, LoanCalculatorService $calculator, SecurityDeductionCorrectionService $securityCorrection, HolidayScheduleService $holidaySchedules, MemberLoanSequenceService $loanSequences)
     {
         $loanApplication->load([
             'member.kyc', 'member.nominees', 'member.familyMembers', 'member.securityAccount', 'member.assets.assetType',
@@ -263,6 +264,7 @@ class LoanApplicationController extends Controller
         if ($loanApplication->loan && $loanApplication->loan->installments->isNotEmpty()) {
             $holidaySchedules->correct($loanApplication->loan, false, true);
             $holidaySchedules->ensureHolidayInterestOnFinalUnpaidInstallment($loanApplication->loan);
+            $holidaySchedules->normalizeHolidayInterestAllocation($loanApplication->loan);
             $loanApplication->load(['loan.holidayRepaymentAdjustments', 'loan.installments']);
         }
         $used = $loanApplication->groupWitnesses->pluck('member_id')->push($loanApplication->member_id);
@@ -298,6 +300,7 @@ class LoanApplicationController extends Controller
             'expectedRepaymentWeeks' => $expectedRepaymentWeeks,
             'securityCreditCorrection' => $securityCreditCorrection,
             'previousLoan' => $previousLoan,
+            'loanSequenceLabel' => $loanSequences->label($loanSequences->number($loanApplication->member, $loanApplication->loan)),
         ]);
     }
 

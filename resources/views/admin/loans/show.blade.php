@@ -9,6 +9,7 @@
                 <p class="eyebrow">{{ $loan->loan_number }}</p>
                 <h1>{{ $loan->member->first_name }} {{ $loan->member->last_name }}</h1>
                 <p>{{ $loan->product->name }} · {{ $loan->group->group_name }}</p>
+                <p><strong>{{ $loanSequenceLabel }}</strong></p>
                 <p>{{ __('Disbursement date') }}: {{ $disbursedDate?->format('d M Y') ?? '—' }}</p>
             </div>
         </div>

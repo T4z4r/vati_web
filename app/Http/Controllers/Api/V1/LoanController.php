@@ -104,6 +104,7 @@ class LoanController extends ApiController
 
         $holidaySchedules->correct($loan, false, true);
         $holidaySchedules->ensureHolidayInterestOnFinalUnpaidInstallment($loan);
+        $holidaySchedules->normalizeHolidayInterestAllocation($loan);
         $loan->refresh();
     }
 }
