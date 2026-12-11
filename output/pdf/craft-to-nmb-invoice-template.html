@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>CRAFT SILICON to NMB - Invoice</title>
+    <style>
+        @page { size: letter; margin: 0.68in 0.7in 0.55in; }
+        * { box-sizing: border-box; }
+        body { margin: 0; color: #111; font-family: "Times New Roman", Times, serif; font-size: 10px; line-height: 1.48; }
+        .logo { height: 77px; text-align: center; }
+        .logo img { width: 105px; height: auto; }
+        .supplier { min-height: 121px; }
+        .supplier p, .recipient p { margin: 0; }
+        .supplier-name { margin-bottom: 3px !important; font-weight: 700; }
+        .invoice-meta { position: absolute; top: 205px; right: 0; width: 230px; text-align: right; }
+        .invoice-meta .heading { margin: 0 0 4px; font-weight: 700; font-style: italic; }
+        .invoice-meta table { width: 100%; border-collapse: collapse; }
+        .invoice-meta td { padding: 0 0 1px 8px; vertical-align: top; }
+        .invoice-meta td:first-child { width: 75px; text-align: left; }
+        .invoice-meta td:last-child { text-align: right; }
+        .recipient { min-height: 142px; }
+        .recipient-label { margin-bottom: 4px !important; }
+        .tax { margin-top: 18px; font-weight: 700; }
+        .invoice-table { width: 100%; margin-top: 4px; border-collapse: collapse; table-layout: fixed; }
+        .invoice-table th, .invoice-table td { border: 1px solid #111; padding: 3px 4px; height: 18px; }
+        .invoice-table th { font-weight: 700; text-align: left; }
+        .invoice-table .description { width: 68%; }
+        .invoice-table .quantity { width: 12%; text-align: center; }
+        .invoice-table .amount { width: 20%; text-align: right; }
+        .invoice-table .line-description { font-style: italic; }
+        .invoice-table .number { text-align: right; }
+        .invoice-table .summary-label { text-align: right; }
+        .invoice-table .total-row { font-weight: 700; }
+        .amount-words { margin: 16px 0 29px; font-weight: 700; }
+        .bank { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .bank td { height: 18px; padding: 2px 4px; border: 1px solid #111; }
+        .bank .labels { width: 50%; }
+        .bank .values { width: 50%; }
+        .bank .heading { font-weight: 700; }
+        .thanks { margin-top: 27px; font-weight: 700; font-style: italic; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="logo"><img src="craft-silicon.png" alt="Craft Silicon"></div>
+
+    <section class="supplier">
+        <p class="supplier-name">{{supplier.name}}</p>
+        <p>P.O. Box: {{supplier.po_box}}</p>
+        <p>{{supplier.address}}</p>
+        <p>{{supplier.city}}, {{supplier.country}}</p>
+        <p>Phone: {{supplier.phone}} | Email: {{supplier.email}}</p>
+        <p>Registration No.: {{supplier.registration_number}}</p>
+        <p>TIN NO:- {{supplier.tin}} | VAT NO:- {{supplier.vat}}</p>
+    </section>
+
+    <section class="invoice-meta">
+        <p class="heading">INVOICE</p>
+        <table>
+            <tr><td>No.:</td><td>{{invoice.number}}</td></tr>
+            <tr><td>Date:</td><td>{{invoice.date}}</td></tr>
+            <tr><td>Due Date:</td><td>{{invoice.due_date}}</td></tr>
+            <tr><td>PO No.:</td><td>{{invoice.purchase_order_number}}</td></tr>
+        </table>
+    </section>
+
+    <section class="recipient">
+        <p class="recipient-label">To,</p>
+        <p><strong>{{recipient.name}}</strong></p>
+        <p>{{recipient.po_box}}</p>
+        <p>{{recipient.address}}</p>
+        <p>{{recipient.city}}</p>
+        <p>{{recipient.country}}</p>
+        <p>Attn: {{recipient.contact}}</p>
+        <p class="tax">TIN NO:- {{recipient.tin}}</p>
+        <p class="tax" style="margin-top:0">VAT NO:- {{recipient.vat}}</p>
+    </section>
+
+    <table class="invoice-table">
+        <colgroup><col class="description"><col class="quantity"><col class="amount"></colgroup>
+        <thead><tr><th>DESCRIPTION: {{invoice.billing_period}}</th><th class="quantity">QUANTITY</th><th class="amount">AMOUNT ({{invoice.currency}})</th></tr></thead>
+        <tbody>
+            {{items_rows}}
+            <tr><td colspan="2" class="summary-label">SUB-TOTAL</td><td class="number">{{invoice.subtotal}}</td></tr>
+            <tr><td colspan="2" class="summary-label">VAT {{invoice.vat_rate}}%</td><td class="number">{{invoice.vat_amount}}</td></tr>
+            <tr class="total-row"><td colspan="2" class="summary-label">TOTAL AMOUNT</td><td class="number">{{invoice.total}}</td></tr>
+        </tbody>
+    </table>
+
+    <p class="amount-words">Amount in Words: {{invoice.amount_in_words}}</p>
+
+    <table class="bank">
+        <colgroup><col class="labels"><col class="values"></colgroup>
+        <tbody>
+            <tr><td class="heading">Bank Details:</td><td></td></tr>
+            <tr><td>Account Name:</td><td>{{payment.account_name}}</td></tr>
+            <tr><td>Bank Name:</td><td>{{payment.bank_name}}</td></tr>
+            <tr><td>Branch:</td><td>{{payment.branch}}</td></tr>
+            <tr><td>Account Number:</td><td>{{payment.account_number}}</td></tr>
+            <tr><td>SWIFT:</td><td>{{payment.swift}}</td></tr>
+        </tbody>
+    </table>
+
+    <p class="thanks">THANK YOU FOR YOUR BUSINESS!</p>
+</body>
+</html>

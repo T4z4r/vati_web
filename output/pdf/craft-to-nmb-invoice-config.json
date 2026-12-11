@@ -1,0 +1,48 @@
+{
+  "supplier": {
+    "name": "CRAFT SILICON LTD",
+    "po_box": "[Supplier P.O. Box]",
+    "address": "[Supplier street / building]",
+    "city": "Dar-Es-Salaam",
+    "country": "Tanzania",
+    "phone": "[Supplier phone]",
+    "email": "[Supplier email]",
+    "registration_number": "[Supplier registration number]",
+    "tin": "[Supplier TIN]",
+    "vat": "[Supplier VAT]"
+  },
+  "recipient": {
+    "name": "NMB Bank PLC",
+    "po_box": "[NMB postal address]",
+    "address": "[NMB street / building]",
+    "city": "Dar-Es-Salaam",
+    "country": "Tanzania",
+    "contact": "[NMB contact / department]",
+    "tin": "[NMB TIN]",
+    "vat": "[NMB VAT]"
+  },
+  "invoice": {
+    "number": "[Invoice number]",
+    "date": "[Invoice date]",
+    "due_date": "[Payment due date]",
+    "purchase_order_number": "[NMB purchase order number]",
+    "billing_period": "[Billing period / project]",
+    "currency": "TZS",
+    "vat_rate": "[rate]",
+    "subtotal": "[ ]",
+    "vat_amount": "[ ]",
+    "total": "[ ]",
+    "amount_in_words": "[Amount written in words]"
+  },
+  "items": [
+    { "description": "[Service or deliverable]", "quantity": "[ ]", "amount": "[ ]" },
+    { "description": "[Service or deliverable]", "quantity": "[ ]", "amount": "[ ]" }
+  ],
+  "payment": {
+    "account_name": "[Account name]",
+    "bank_name": "[Bank name]",
+    "branch": "[Bank branch]",
+    "account_number": "[Account number]",
+    "swift": "[SWIFT code]"
+  }
+}
